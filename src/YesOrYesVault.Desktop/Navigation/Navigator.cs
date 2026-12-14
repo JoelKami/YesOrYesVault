@@ -5,9 +5,11 @@ using YesOrYesVault.Desktop.Features.Auth.PendingApproval;
 using YesOrYesVault.Desktop.Features.Auth.RecoveryCode;
 using YesOrYesVault.Desktop.Features.Auth.RecoveryLogin;
 using YesOrYesVault.Desktop.Features.Auth.Register;
-using YesOrYesVault.Desktop.Features.Vault.Home;
+using YesOrYesVault.Desktop.Features.Vault.Workspace;
+using YesOrYesVault.Desktop.Shared.Services;
 using YesOrYesVault.Desktop.Shell;
 using YesOrYesVault.Infrastructure.Account;
+using YesOrYesVault.Infrastructure.Vault;
 
 namespace YesOrYesVault.Desktop.Navigation;
 
@@ -19,11 +21,15 @@ public sealed class Navigator : INavigator
 {
     private readonly ShellViewModel _shell;
     private readonly AccountService _account;
+    private readonly VaultService _vaults;
+    private readonly ClipboardService _clipboard;
 
-    public Navigator(ShellViewModel shell, AccountService account)
+    public Navigator(ShellViewModel shell, AccountService account, VaultService vaults, ClipboardService clipboard)
     {
         _shell = shell;
         _account = account;
+        _vaults = vaults;
+        _clipboard = clipboard;
     }
 
     public void GoToLogin(string? info = null) =>
@@ -48,7 +54,7 @@ public sealed class Navigator : INavigator
         _shell.CurrentPage = new PendingApprovalViewModel(this, email);
 
     public void GoToHome(VaultSession session) =>
-        _shell.CurrentPage = new HomeViewModel(_account, this, session);
+        _shell.CurrentPage = new VaultWorkspaceViewModel(_account, _vaults, _clipboard, this, session);
 
     public void GoToLoginResult(LoginResult result, string email)
     {

@@ -34,6 +34,9 @@ public abstract partial class ViewModelBase : ObservableObject
         try
         {
             await action();
+
+            // El mensaje de "cargando…" se quita al terminar; uno nuevo puesto por la acción se conserva
+            if (InfoMessage == busyMessage) InfoMessage = null;
         }
         catch (Exception e)
         {

@@ -1,11 +1,13 @@
 using Microsoft.Extensions.DependencyInjection;
 using YesOrYesVault.Core.Abstractions;
 using YesOrYesVault.Desktop.Navigation;
+using YesOrYesVault.Desktop.Shared.Services;
 using YesOrYesVault.Desktop.Shell;
 using YesOrYesVault.Infrastructure.Account;
 using YesOrYesVault.Infrastructure.Firebase;
 using YesOrYesVault.Infrastructure.Firestore;
 using YesOrYesVault.Infrastructure.Hardware;
+using YesOrYesVault.Infrastructure.Vault;
 
 namespace YesOrYesVault.Desktop.Composition;
 
@@ -20,6 +22,8 @@ public static class ServiceRegistration
         AddDevice(services);
 
         services.AddSingleton<AccountService>();
+        services.AddSingleton<VaultService>();
+        services.AddSingleton<ClipboardService>();
 
         // Shell y navegación
         services.AddSingleton<ShellViewModel>();

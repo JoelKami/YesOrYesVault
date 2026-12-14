@@ -4,6 +4,7 @@ using Avalonia.Markup.Xaml;
 using Microsoft.Extensions.DependencyInjection;
 using YesOrYesVault.Desktop.Composition;
 using YesOrYesVault.Desktop.Navigation;
+using YesOrYesVault.Desktop.Shared.Services;
 using YesOrYesVault.Desktop.Shell;
 
 namespace YesOrYesVault.Desktop;
@@ -20,10 +21,13 @@ public partial class App : Application
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            desktop.MainWindow = new MainWindow
+            var window = new MainWindow
             {
                 DataContext = Services.GetRequiredService<ShellViewModel>()
             };
+            desktop.MainWindow = window;
+
+            Services.GetRequiredService<ClipboardService>().Attach(window);
 
             Services.GetRequiredService<INavigator>().GoToLogin();
         }
