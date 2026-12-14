@@ -1,0 +1,80 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:YesOrYesVault.Desktop.Features.Vault.Personal"
+             xmlns:controls="using:YesOrYesVault.Desktop.Shared.Controls"
+             x:Class="YesOrYesVault.Desktop.Features.Vault.Personal.PersonalVaultView"
+             x:DataType="vm:PersonalVaultViewModel">
+
+    <Grid RowDefinitions="Auto,Auto,Auto,*" ColumnDefinitions="*,380" Margin="24,20,24,24">
+
+        <!-- Encabezado: título, búsqueda y nueva credencial -->
+        <Grid Grid.Row="0" Grid.ColumnSpan="2" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,14">
+            <TextBlock Classes="title" Text="Mi bóveda" VerticalAlignment="Center" />
+            <TextBox Grid.Column="1" PlaceholderText="🔍  Buscar por nombre, usuario o URL"
+                     Text="{Binding SearchText}" Margin="20,0" MaxWidth="420" HorizontalAlignment="Stretch" />
+            <Button Grid.Column="2" Classes="accent" Content="+ Nueva" Command="{Binding NewCredentialCommand}" />
+        </Grid>
+
+        <!-- Chips de categorías -->
+        <ListBox Grid.Row="1" Grid.ColumnSpan="2" Classes="chips"
+                 ItemsSource="{Binding Filters}" SelectedItem="{Binding SelectedFilter}">
+            <ListBox.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <WrapPanel Orientation="Horizontal" />
+                </ItemsPanelTemplate>
+            </ListBox.ItemsPanel>
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:CategoryFilter">
+                    <TextBlock Text="{Binding Label}" />
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+
+        <!-- Gestión de categorías -->
+        <StackPanel Grid.Row="2" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="8" Margin="0,8,0,14">
+            <TextBox PlaceholderText="Nueva categoría" Text="{Binding NewCategoryName}" Width="200" />
+            <Button Content="Agregar" Command="{Binding AddCategoryCommand}" />
+            <Button Content="Eliminar categoría seleccionada" Command="{Binding DeleteCategoryCommand}" />
+        </StackPanel>
+
+        <!-- Lista de credenciales -->
+        <Border Grid.Row="3" Grid.Column="0" Classes="panel" Margin="0,0,16,0" Padding="6">
+            <Grid>
+                <ListBox Classes="credentials" ItemsSource="{Binding VisibleCredentials}"
+                         SelectedItem="{Binding SelectedCredential}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:CredentialListItem">
+                            <Grid ColumnDefinitions="36,*">
+                                <Border Width="34" Height="34" CornerRadius="17" Background="#2E3440">
+                                    <TextBlock Text="{Binding Initial}" FontWeight="SemiBold"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Classes="hint" Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <TextBlock Classes="subtitle" Text="{Binding EmptyMessage}" IsVisible="{Binding IsListEmpty}"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
+                           MaxWidth="320" />
+            </Grid>
+        </Border>
+
+        <!-- Editor / detalle -->
+        <Border Grid.Row="3" Grid.Column="1" Classes="panel">
+            <Grid>
+                <ContentControl Content="{Binding Editor}" />
+                <TextBlock Classes="subtitle" TextAlignment="Center"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="260"
+                           Text="Al seleccionar una credencial, su detalle aparece aquí."
+                           IsVisible="{Binding Editor, Converter={x:Static ObjectConverters.IsNull}}" />
+            </Grid>
+        </Border>
+
+        <controls:StatusPanel Grid.Row="3" Grid.Column="0" VerticalAlignment="Bottom" Margin="12,0,28,12" />
+    </Grid>
+</UserControl>

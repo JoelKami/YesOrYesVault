@@ -1,0 +1,38 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:YesOrYesVault.Desktop.Features.Vault.Workspace"
+             xmlns:controls="using:YesOrYesVault.Desktop.Shared.Controls"
+             x:Class="YesOrYesVault.Desktop.Features.Vault.Workspace.VaultWorkspaceView"
+             x:DataType="vm:VaultWorkspaceViewModel">
+
+    <Grid ColumnDefinitions="230,*">
+
+        <!-- Barra lateral -->
+        <Border Grid.Column="0" Classes="sidebar">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Bottom" Spacing="4">
+                    <TextBlock Text="{Binding Greeting}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Classes="hint" Text="{Binding Details}" TextTrimming="CharacterEllipsis" />
+                    <Button Classes="wide" Content="Cerrar sesión" Margin="0,8,0,0"
+                            Command="{Binding SignOutCommand}" />
+                </StackPanel>
+
+                <StackPanel Spacing="2">
+                    <TextBlock Classes="title" FontSize="18" Text="🔐 YesOrYesVault" Margin="8,0,0,16" />
+
+                    <TextBlock Classes="section" Text="PERSONAL" />
+                    <Button Classes="nav" Content="🔒  Mi bóveda" Command="{Binding OpenPersonalCommand}" />
+
+                    <TextBlock Classes="section" Text="COMPARTIDAS" Margin="8,20,0,4" />
+                    <TextBlock Classes="hint" Text="Próximamente" Margin="12,0,0,0" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Bóveda seleccionada -->
+        <Grid Grid.Column="1">
+            <ContentControl Content="{Binding CurrentVault}" />
+            <controls:StatusPanel VerticalAlignment="Bottom" Margin="24" />
+        </Grid>
+    </Grid>
+</UserControl>
