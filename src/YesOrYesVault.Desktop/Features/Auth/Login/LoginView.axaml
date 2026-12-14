@@ -7,7 +7,7 @@
 
     <Border Classes="card">
         <StackPanel Spacing="14">
-            <TextBlock Classes="title" Text="🔐 YesOrYesVault" HorizontalAlignment="Center" />
+            <TextBlock Classes="title" Text="YesOrYesVault" HorizontalAlignment="Center" />
             <TextBlock Classes="subtitle" HorizontalAlignment="Center" TextAlignment="Center"
                        Text="Contraseña maestra + huella. Ambos tienen que decir yes." />
 

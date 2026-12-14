@@ -52,7 +52,7 @@
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:CredentialListItem">
                             <Grid ColumnDefinitions="36,*">
-                                <Border Width="34" Height="34" CornerRadius="17" Background="#2E3440">
+                                <Border Classes="avatar">
                                     <TextBlock Text="{Binding Initial}" FontWeight="SemiBold"
                                                HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Border>

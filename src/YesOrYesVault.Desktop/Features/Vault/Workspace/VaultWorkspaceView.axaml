@@ -19,10 +19,10 @@
                 </StackPanel>
 
                 <StackPanel Spacing="2">
-                    <TextBlock Classes="title" FontSize="18" Text="🔐 YesOrYesVault" Margin="8,0,0,16" />
+                    <TextBlock Classes="title" FontSize="18" Text="YesOrYesVault" Margin="8,0,0,16" />
 
                     <TextBlock Classes="section" Text="PERSONAL" />
-                    <Button Classes="nav" Content="🔒  Mi bóveda" Command="{Binding OpenPersonalCommand}" />
+                    <Button Classes="nav" Content="Mi bóveda" Command="{Binding OpenPersonalCommand}" />
 
                     <Grid ColumnDefinitions="*,Auto" Margin="0,20,0,0">
                         <TextBlock Classes="section" Text="COMPARTIDAS" VerticalAlignment="Center" />
@@ -35,7 +35,7 @@
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="vault:SharedVaultSummary">
                                 <Grid ColumnDefinitions="*,Auto">
-                                    <TextBlock Text="{Binding Name, StringFormat='📁  {0}'}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                                     <TextBlock Grid.Column="1" Classes="hint" Text="{Binding MemberCount, StringFormat='👤{0}'}"
                                                ToolTip.Tip="Miembros" Margin="6,0,0,0" />
                                 </Grid>
@@ -51,7 +51,7 @@
 
                     <StackPanel IsVisible="{Binding IsAdmin}" Margin="0,20,0,0" Spacing="2">
                         <TextBlock Classes="section" Text="ADMINISTRACIÓN" />
-                        <Button Classes="nav" Content="👥  Usuarios" Command="{Binding ManageUsersCommand}" />
+                        <Button Classes="nav" Content="Usuarios" Command="{Binding ManageUsersCommand}" />
                     </StackPanel>
                 </StackPanel>
             </DockPanel>

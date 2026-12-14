@@ -1,17 +1,33 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
+    <!--
+        Paleta "Yes or Yes" (modo oscuro, tonos bajos)
+          Barra/título  #100D16   Fondo    #15121C   Tarjetas #1E1A28   Bordes #2E2840
+          Acento rosa   #D65A8B   Turquesa #4FB3AC   Oro      #E0B25E   Coral  #EF6F6C
+        El acento de Fluent se define en App.axaml; la barra de título, en Shell/WindowsTitleBar.cs.
+    -->
     <Styles.Resources>
-        <SolidColorBrush x:Key="CardBackgroundBrush" Color="#1C2029" />
-        <SolidColorBrush x:Key="CardBorderBrush" Color="#2E3440" />
-        <SolidColorBrush x:Key="InfoBrush" Color="#8AB4F8" />
-        <SolidColorBrush x:Key="ErrorBrush" Color="#F0716B" />
-        <SolidColorBrush x:Key="WarningBackgroundBrush" Color="#33F0A35E" />
-        <SolidColorBrush x:Key="SidebarBackgroundBrush" Color="#161A22" />
-        <SolidColorBrush x:Key="DangerBrush" Color="#C9473F" />
+        <SolidColorBrush x:Key="WindowBackgroundBrush" Color="#15121C" />
+        <SolidColorBrush x:Key="SidebarBackgroundBrush" Color="#100D16" />
+        <SolidColorBrush x:Key="CardBackgroundBrush" Color="#1E1A28" />
+        <SolidColorBrush x:Key="CardBorderBrush" Color="#2E2840" />
+        <SolidColorBrush x:Key="AvatarBackgroundBrush" Color="#3A2F4F" />
+        <SolidColorBrush x:Key="MutedTextBrush" Color="#8E86A0" />
+
+        <SolidColorBrush x:Key="AccentBrush" Color="#D65A8B" />
+        <SolidColorBrush x:Key="InfoBrush" Color="#4FB3AC" />
+        <SolidColorBrush x:Key="ErrorBrush" Color="#EF6F6C" />
+        <SolidColorBrush x:Key="DangerBrush" Color="#E0656B" />
+        <SolidColorBrush x:Key="WarningBackgroundBrush" Color="#33E0B25E" />
     </Styles.Resources>
 
-    <!-- Tarjeta central de las pantallas de cuenta -->
+    <Style Selector="Window">
+        <Setter Property="Background" Value="{StaticResource WindowBackgroundBrush}" />
+    </Style>
+
+    <!-- ─── Pantallas de cuenta ─────────────────────────────────────────── -->
+
     <Style Selector="Border.card">
         <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}" />
         <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
@@ -29,20 +45,35 @@
         <Setter Property="Padding" Value="12" />
     </Style>
 
+    <!-- ─── Texto ───────────────────────────────────────────────────────── -->
+
     <Style Selector="TextBlock.title">
         <Setter Property="FontSize" Value="24" />
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
 
     <Style Selector="TextBlock.subtitle">
-        <Setter Property="Opacity" Value="0.7" />
+        <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
     <Style Selector="TextBlock.hint">
-        <Setter Property="Opacity" Value="0.7" />
+        <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <Style Selector="TextBlock.label">
+        <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Margin" Value="0,4,0,-4" />
+    </Style>
+
+    <Style Selector="TextBlock.section">
+        <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Margin" Value="8,4,0,4" />
     </Style>
 
     <Style Selector="TextBlock.error">
@@ -59,6 +90,8 @@
         <Setter Property="FontFamily" Value="Consolas, Cascadia Mono, monospace" />
     </Style>
 
+    <!-- ─── Botones ─────────────────────────────────────────────────────── -->
+
     <Style Selector="Button.link">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
@@ -72,7 +105,21 @@
         <Setter Property="Padding" Value="0,10" />
     </Style>
 
-    <!-- ─── Bóveda ─────────────────────────────────────────────────────── -->
+    <Style Selector="Button.nav">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="Padding" Value="10,8" />
+    </Style>
+
+    <Style Selector="Button.danger">
+        <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource DangerBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+
+    <!-- ─── Bóveda ──────────────────────────────────────────────────────── -->
 
     <Style Selector="Border.sidebar">
         <Setter Property="Background" Value="{StaticResource SidebarBackgroundBrush}" />
@@ -89,31 +136,11 @@
         <Setter Property="Padding" Value="18" />
     </Style>
 
-    <Style Selector="TextBlock.section">
-        <Setter Property="FontSize" Value="11" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Opacity" Value="0.5" />
-        <Setter Property="Margin" Value="8,4,0,4" />
-    </Style>
-
-    <Style Selector="TextBlock.label">
-        <Setter Property="FontSize" Value="12" />
-        <Setter Property="Opacity" Value="0.7" />
-        <Setter Property="Margin" Value="0,4,0,-4" />
-    </Style>
-
-    <Style Selector="Button.nav">
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="HorizontalAlignment" Value="Stretch" />
-        <Setter Property="HorizontalContentAlignment" Value="Left" />
-        <Setter Property="Padding" Value="10,8" />
-    </Style>
-
-    <Style Selector="Button.danger">
-        <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource DangerBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="Background" Value="Transparent" />
+    <Style Selector="Border.avatar">
+        <Setter Property="Width" Value="34" />
+        <Setter Property="Height" Value="34" />
+        <Setter Property="CornerRadius" Value="17" />
+        <Setter Property="Background" Value="{StaticResource AvatarBackgroundBrush}" />
     </Style>
 
     <Style Selector="ListBox.chips">
