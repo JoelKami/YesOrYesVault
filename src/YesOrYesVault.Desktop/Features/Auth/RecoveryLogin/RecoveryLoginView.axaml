@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:YesOrYesVault.Desktop.Features.Auth.RecoveryLogin"
+             xmlns:controls="using:YesOrYesVault.Desktop.Shared.Controls"
+             x:Class="YesOrYesVault.Desktop.Features.Auth.RecoveryLogin.RecoveryLoginView"
+             x:DataType="vm:RecoveryLoginViewModel">
+
+    <Border Classes="card">
+        <StackPanel Spacing="14">
+            <TextBlock Classes="title" Text="🗝️ Entrar con código" />
+            <TextBlock Classes="subtitle"
+                       Text="Para cuando la huella de este equipo ya no funciona (Windows reinstalado, Windows Hello reconfigurado…). Al entrar, este equipo se registra de nuevo." />
+
+            <TextBox PlaceholderText="Correo" Text="{Binding Email}" IsEnabled="{Binding !IsBusy}" />
+            <TextBox PlaceholderText="Contraseña maestra" PasswordChar="•"
+                     Text="{Binding Password}" IsEnabled="{Binding !IsBusy}" />
+            <TextBox Classes="code" PlaceholderText="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
+                     Text="{Binding RecoveryCode}" IsEnabled="{Binding !IsBusy}" />
+
+            <Button Classes="accent wide" Content="Entrar y registrar este equipo" IsDefault="True"
+                    Command="{Binding LoginCommand}" />
+
+            <controls:StatusPanel />
+
+            <Button Classes="link" Content="Volver" Command="{Binding BackCommand}"
+                    IsEnabled="{Binding !IsBusy}" />
+        </StackPanel>
+    </Border>
+</UserControl>

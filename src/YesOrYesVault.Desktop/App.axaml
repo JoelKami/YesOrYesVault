@@ -1,60 +1,16 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:local="using:YesOrYesVault.Desktop"
+             xmlns:nav="using:YesOrYesVault.Desktop.Navigation"
              x:Class="YesOrYesVault.Desktop.App"
              RequestedThemeVariant="Dark">
 
-    <!-- Relaciona cada ViewModel con su vista -->
+    <!-- Cada ViewModel se resuelve a su vista por convención (ver Navigation/ViewLocator.cs) -->
     <Application.DataTemplates>
-        <local:ViewLocator />
+        <nav:ViewLocator />
     </Application.DataTemplates>
 
     <Application.Styles>
         <FluentTheme />
-
-        <!-- Tarjeta central de las pantallas de cuenta -->
-        <Style Selector="Border.card">
-            <Setter Property="Background" Value="#1C2029" />
-            <Setter Property="BorderBrush" Value="#2E3440" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="12" />
-            <Setter Property="Padding" Value="32" />
-            <Setter Property="Width" Value="420" />
-            <Setter Property="HorizontalAlignment" Value="Center" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
-
-        <Style Selector="TextBlock.title">
-            <Setter Property="FontSize" Value="24" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-        </Style>
-
-        <Style Selector="TextBlock.subtitle">
-            <Setter Property="Opacity" Value="0.7" />
-            <Setter Property="TextWrapping" Value="Wrap" />
-        </Style>
-
-        <Style Selector="TextBlock.error">
-            <Setter Property="Foreground" Value="#F0716B" />
-            <Setter Property="TextWrapping" Value="Wrap" />
-        </Style>
-
-        <Style Selector="TextBlock.info">
-            <Setter Property="Foreground" Value="#8AB4F8" />
-            <Setter Property="TextWrapping" Value="Wrap" />
-        </Style>
-
-        <Style Selector="Button.link">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Foreground" Value="#8AB4F8" />
-            <Setter Property="HorizontalAlignment" Value="Center" />
-        </Style>
-
-        <Style Selector="Button.wide">
-            <Setter Property="HorizontalAlignment" Value="Stretch" />
-            <Setter Property="HorizontalContentAlignment" Value="Center" />
-            <Setter Property="Padding" Value="0,10" />
-        </Style>
+        <StyleInclude Source="avares://YesOrYesVault.Desktop/Shared/Styles/AppStyles.axaml" />
     </Application.Styles>
 </Application>

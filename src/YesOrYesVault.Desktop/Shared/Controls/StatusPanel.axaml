@@ -1,0 +1,18 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shared="using:YesOrYesVault.Desktop.Shared"
+             x:Class="YesOrYesVault.Desktop.Shared.Controls.StatusPanel"
+             x:DataType="shared:ViewModelBase">
+
+    <!--
+        Barra de progreso + mensaje informativo + mensaje de error.
+        Toma el DataContext de la pantalla que lo contiene (cualquier ViewModelBase).
+    -->
+    <StackPanel Spacing="8">
+        <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" />
+        <TextBlock Classes="info" Text="{Binding InfoMessage}"
+                   IsVisible="{Binding InfoMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <TextBlock Classes="error" Text="{Binding ErrorMessage}"
+                   IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    </StackPanel>
+</UserControl>

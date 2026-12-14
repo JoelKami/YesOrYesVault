@@ -222,6 +222,38 @@ public sealed class AccountService
         }
     }
 
+    /// <summary>
+    /// Inicio de sesión con contraseña + código de recuperación, sin huella.
+    /// Sirve cuando la huella de este equipo ya no funciona (Windows reinstalado, Hello reconfigurado...):
+    /// abre la llave con el código y vuelve a registrar este equipo con Windows Hello.
+    /// </summary>
+    public async Task<LoginResult> LoginWithRecoveryCodeAsync(
+        string email, string password, string recoveryCode, CancellationToken ct = default)
+    {
+        email = email.Trim();
+        var master = await MasterKeyDerivation.DeriveAsync(password, email, ct: ct);
+        var context = new AccountContext(email, master);
+        try
+        {
+            await _auth.SignInAsync(email, master.AuthKey, ct);
+
+            if (!await _auth.IsEmailVerifiedAsync(ct))
+                return new LoginResult(LoginStatus.EmailNotVerified, Context: context);
+
+            var fb = _auth.RequireSession();
+            if (await _db.GetAsync(FirestorePaths.Usuario(fb.Domain, fb.Uid), ct) is null)
+                return new LoginResult(LoginStatus.RegistrationIncomplete, Context: context);
+
+            return await RecoverOnThisDeviceAsync(context, recoveryCode, ct);
+        }
+        catch
+        {
+            context.Dispose();
+            _auth.SignOut();
+            throw;
+        }
+    }
+
     /// <summary>Equipo nuevo o revocado: abre la llave con el código de recuperación y registra este equipo.</summary>
     public async Task<LoginResult> RecoverOnThisDeviceAsync(
         AccountContext context, string recoveryCode, CancellationToken ct = default)
@@ -326,6 +358,21 @@ public sealed class AccountService
     {
         string deviceId = Guid.NewGuid().ToString("N");
         string keyName = $"YesOrYesVault_{uid}";
+
+        // Si este equipo ya tenía un registro anterior, se elimina: su llave de Windows Hello
+        // se va a reemplazar y esa copia cifrada quedaría inservible.
+        var previous = _devices.Get(uid);
+        if (previous is not null)
+        {
+            try
+            {
+                await _db.DeleteAsync(FirestorePaths.Dispositivo(dominio, uid, previous.DeviceId), ct);
+            }
+            catch (FirestoreException)
+            {
+                // No bloquea el registro nuevo; a lo mucho queda un documento huérfano
+            }
+        }
 
         await _hello.CreateKeyAsync(keyName, ct);                    // huella #1: crear la llave en el TPM
         byte[] challenge = RandomNumberGenerator.GetBytes(32);

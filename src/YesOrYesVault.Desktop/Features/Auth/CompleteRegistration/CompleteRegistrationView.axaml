@@ -1,0 +1,35 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:YesOrYesVault.Desktop.Features.Auth.CompleteRegistration"
+             xmlns:controls="using:YesOrYesVault.Desktop.Shared.Controls"
+             x:Class="YesOrYesVault.Desktop.Features.Auth.CompleteRegistration.CompleteRegistrationView"
+             x:DataType="vm:CompleteRegistrationViewModel">
+
+    <Border Classes="card">
+        <StackPanel Spacing="14">
+            <TextBlock Classes="title" Text="📧 Verifica tu correo" />
+            <TextBlock Classes="subtitle">
+                <Run Text="Se envió un enlace a " />
+                <Run Text="{Binding Email}" FontWeight="SemiBold" />
+                <Run Text=". Después de abrirlo, se continúa aquí." />
+            </TextBlock>
+
+            <TextBox PlaceholderText="Nombre completo" Text="{Binding NombreCompleto}" IsEnabled="{Binding !IsBusy}" />
+
+            <TextBlock Classes="hint"
+                       Text="Al continuar se generan las llaves y se registra este equipo con Windows Hello." />
+
+            <Button Classes="accent wide" Content="Ya verifiqué, continuar" IsDefault="True"
+                    Command="{Binding ContinueCommand}" />
+
+            <controls:StatusPanel />
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8">
+                <Button Classes="link" Content="Reenviar correo" Command="{Binding ResendCommand}"
+                        IsEnabled="{Binding !IsBusy}" />
+                <Button Classes="link" Content="Cancelar" Command="{Binding CancelCommand}"
+                        IsEnabled="{Binding !IsBusy}" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

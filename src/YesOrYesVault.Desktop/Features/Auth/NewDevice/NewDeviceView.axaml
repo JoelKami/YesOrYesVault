@@ -1,0 +1,26 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:YesOrYesVault.Desktop.Features.Auth.NewDevice"
+             xmlns:controls="using:YesOrYesVault.Desktop.Shared.Controls"
+             x:Class="YesOrYesVault.Desktop.Features.Auth.NewDevice.NewDeviceView"
+             x:DataType="vm:NewDeviceViewModel">
+
+    <Border Classes="card">
+        <StackPanel Spacing="14">
+            <TextBlock Classes="title" Text="💻 Equipo nuevo" />
+            <TextBlock Classes="subtitle"
+                       Text="Este equipo no está registrado en la cuenta (o fue revocado). Con el código de recuperación se registra con la huella." />
+
+            <TextBox Classes="code" PlaceholderText="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
+                     Text="{Binding RecoveryCode}" IsEnabled="{Binding !IsBusy}" />
+
+            <Button Classes="accent wide" Content="Registrar este equipo" IsDefault="True"
+                    Command="{Binding RegisterDeviceCommand}" />
+
+            <controls:StatusPanel />
+
+            <Button Classes="link" Content="Cancelar" Command="{Binding CancelCommand}"
+                    IsEnabled="{Binding !IsBusy}" />
+        </StackPanel>
+    </Border>
+</UserControl>

@@ -1,0 +1,27 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:YesOrYesVault.Desktop.Features.Auth.RecoveryCode"
+             x:Class="YesOrYesVault.Desktop.Features.Auth.RecoveryCode.RecoveryCodeView"
+             x:DataType="vm:RecoveryCodeViewModel">
+
+    <Border Classes="card" Width="480">
+        <StackPanel Spacing="14">
+            <TextBlock Classes="title" Text="🗝️ Código de recuperación" />
+            <TextBlock Classes="subtitle"
+                       Text="Junto con la contraseña, permite registrar un equipo nuevo si este se pierde o se formatea. Solo se muestra esta vez." />
+
+            <!-- TextBox de solo lectura para poder seleccionarlo y copiarlo -->
+            <TextBox Classes="code" Text="{Binding RecoveryCode}" IsReadOnly="True"
+                     FontSize="17" HorizontalContentAlignment="Center" TextWrapping="Wrap" />
+
+            <Border Classes="warning">
+                <TextBlock TextWrapping="Wrap" FontSize="13"
+                           Text="Debe imprimirse o escribirse en papel y guardarse fuera de esta PC. No en un archivo de texto ni en una captura de pantalla." />
+            </Border>
+
+            <CheckBox Content="Ya lo guardé en un lugar seguro" IsChecked="{Binding Saved}" />
+
+            <Button Classes="accent wide" Content="Continuar" Command="{Binding ContinueCommand}" />
+        </StackPanel>
+    </Border>
+</UserControl>
