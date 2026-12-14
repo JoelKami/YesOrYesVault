@@ -128,6 +128,15 @@
         <Setter Property="BorderThickness" Value="1" />
     </Style>
 
+    <Style Selector="ListBox.sidebar">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+
+    <Style Selector="ListBox.sidebar ListBoxItem">
+        <Setter Property="Padding" Value="10,7" />
+        <Setter Property="CornerRadius" Value="6" />
+    </Style>
+
     <Style Selector="ListBox.credentials">
         <Setter Property="Background" Value="Transparent" />
     </Style>

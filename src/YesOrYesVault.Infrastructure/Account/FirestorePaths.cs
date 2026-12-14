@@ -5,6 +5,8 @@ internal static class FirestorePaths
 {
     public static string Empresa(string dominio) => $"empresas/{dominio}";
 
+    public static string Usuarios(string dominio) => $"empresas/{dominio}/usuarios";
+
     public static string Usuario(string dominio, string uid) => $"empresas/{dominio}/usuarios/{uid}";
 
     public static string Dispositivo(string dominio, string uid, string deviceId) =>

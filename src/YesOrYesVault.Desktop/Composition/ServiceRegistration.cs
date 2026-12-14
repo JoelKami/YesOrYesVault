@@ -22,6 +22,7 @@ public static class ServiceRegistration
         AddDevice(services);
 
         services.AddSingleton<AccountService>();
+        services.AddSingleton<CompanyDirectory>();
         services.AddSingleton<VaultService>();
         services.AddSingleton<ClipboardService>();
 

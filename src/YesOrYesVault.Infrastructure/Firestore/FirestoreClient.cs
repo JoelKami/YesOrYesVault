@@ -72,6 +72,46 @@ public sealed class FirestoreClient
         return documents;
     }
 
+    /// <summary>
+    /// Documentos de una subcolección cuyo campo arreglo contiene <paramref name="value"/>
+    /// (equivale a <c>whereArrayContains</c>). Ejemplo: bóvedas donde el usuario es miembro.
+    /// </summary>
+    public async Task<IReadOnlyList<FirestoreDocument>> QueryArrayContainsAsync(
+        string parentDocumentPath, string collectionId, string fieldPath, object value, CancellationToken ct = default)
+    {
+        var body = new JsonObject
+        {
+            ["structuredQuery"] = new JsonObject
+            {
+                ["from"] = new JsonArray(new JsonObject { ["collectionId"] = collectionId }),
+                ["where"] = new JsonObject
+                {
+                    ["fieldFilter"] = new JsonObject
+                    {
+                        ["field"] = new JsonObject { ["fieldPath"] = fieldPath },
+                        ["op"] = "ARRAY_CONTAINS",
+                        ["value"] = FirestoreValueConverter.ToValue(value)
+                    }
+                }
+            }
+        };
+
+        using var request = await NewRequestAsync(HttpMethod.Post, $"{_documentsUrl}/{Escape(parentDocumentPath)}:runQuery", ct);
+        request.Content = JsonContent.Create(body);
+
+        using var response = await _http.SendAsync(request, ct);
+        await EnsureSuccessAsync(response, ct);
+
+        using var json = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+        var documents = new List<FirestoreDocument>();
+        foreach (var item in json.RootElement.EnumerateArray())
+        {
+            // Las filas sin "document" solo traen readTime (resultado vacío)
+            if (item.TryGetProperty("document", out var doc)) documents.Add(ParseDocument(doc));
+        }
+        return documents;
+    }
+
     // ─── Escritura ───────────────────────────────────────────────────────────
 
     /// <summary>Crea el documento; falla si ya existe.</summary>
