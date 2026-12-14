@@ -24,18 +24,20 @@ public partial class VaultWorkspaceViewModel : ViewModelBase
     private readonly VaultService _vaults;
     private readonly CompanyDirectory _directory;
     private readonly ClipboardService _clipboard;
+    private readonly DialogService _dialogs;
     private readonly INavigator _nav;
     private readonly VaultSession _session;
     private bool _suppressSelection;
 
     public VaultWorkspaceViewModel(
         AccountService account, VaultService vaults, CompanyDirectory directory,
-        ClipboardService clipboard, INavigator nav, VaultSession session)
+        ClipboardService clipboard, DialogService dialogs, INavigator nav, VaultSession session)
     {
         _account = account;
         _vaults = vaults;
         _directory = directory;
         _clipboard = clipboard;
+        _dialogs = dialogs;
         _nav = nav;
         _session = session;
 
@@ -118,7 +120,7 @@ public partial class VaultWorkspaceViewModel : ViewModelBase
         ClosePage();
         Select(null);
         var vault = await _vaults.OpenPersonalVaultAsync(_session);
-        var page = new VaultItemsViewModel(vault, _clipboard);
+        var page = new VaultItemsViewModel(vault, _clipboard, _dialogs);
         CurrentPage = page;
         await page.LoadAsync();
     }
@@ -128,7 +130,7 @@ public partial class VaultWorkspaceViewModel : ViewModelBase
         ClosePage();
         var vault = await _vaults.OpenSharedVaultAsync(_session, summary.Id);
         Action? manageMembers = IsAdmin ? () => ShowMembers(summary.Id, vault.Name) : null;
-        var page = new VaultItemsViewModel(vault, _clipboard, manageMembers);
+        var page = new VaultItemsViewModel(vault, _clipboard, _dialogs, manageMembers);
         CurrentPage = page;
         await page.LoadAsync();
     }

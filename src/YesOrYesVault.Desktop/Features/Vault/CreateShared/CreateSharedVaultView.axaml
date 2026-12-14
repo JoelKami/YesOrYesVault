@@ -7,7 +7,7 @@
 
     <Border Classes="card">
         <StackPanel Spacing="14">
-            <TextBlock Classes="title" Text="📁 Nueva bóveda compartida" />
+            <TextBlock Classes="title" Text="Nueva bóveda compartida" />
             <TextBlock Classes="subtitle"
                        Text="Cada bóveda tiene su propia clave. Solo sus miembros pueden ver su contenido; los miembros se agregan después desde “👥 Miembros”." />
 

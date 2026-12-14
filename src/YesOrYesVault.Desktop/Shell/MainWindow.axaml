@@ -4,7 +4,7 @@
         x:Class="YesOrYesVault.Desktop.Shell.MainWindow"
         x:DataType="shell:ShellViewModel"
         Title="YesOrYesVault"
-        Width="960" Height="680"
+        Width="980" Height="620"
         MinWidth="560" MinHeight="620"
         WindowStartupLocation="CenterScreen">
 
