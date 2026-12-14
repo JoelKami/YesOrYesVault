@@ -1,11 +1,12 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:YesOrYesVault.Desktop.Features.Vault.Workspace"
+             xmlns:vault="using:YesOrYesVault.Infrastructure.Vault"
              xmlns:controls="using:YesOrYesVault.Desktop.Shared.Controls"
              x:Class="YesOrYesVault.Desktop.Features.Vault.Workspace.VaultWorkspaceView"
              x:DataType="vm:VaultWorkspaceViewModel">
 
-    <Grid ColumnDefinitions="230,*">
+    <Grid ColumnDefinitions="240,*">
 
         <!-- Barra lateral -->
         <Border Grid.Column="0" Classes="sidebar">
@@ -23,15 +24,42 @@
                     <TextBlock Classes="section" Text="PERSONAL" />
                     <Button Classes="nav" Content="🔒  Mi bóveda" Command="{Binding OpenPersonalCommand}" />
 
-                    <TextBlock Classes="section" Text="COMPARTIDAS" Margin="8,20,0,4" />
-                    <TextBlock Classes="hint" Text="Próximamente" Margin="12,0,0,0" />
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,20,0,0">
+                        <TextBlock Classes="section" Text="COMPARTIDAS" VerticalAlignment="Center" />
+                        <Button Grid.Column="1" Classes="link" Content="⟳" ToolTip.Tip="Actualizar lista"
+                                Command="{Binding RefreshSharedVaultsCommand}" Padding="6,0" />
+                    </Grid>
+
+                    <ListBox Classes="sidebar" ItemsSource="{Binding SharedVaults}"
+                             SelectedItem="{Binding SelectedSharedVault}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vault:SharedVaultSummary">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Text="{Binding Name, StringFormat='📁  {0}'}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="1" Classes="hint" Text="{Binding MemberCount, StringFormat='👤{0}'}"
+                                               ToolTip.Tip="Miembros" Margin="6,0,0,0" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <TextBlock Classes="hint" Text="Aún no hay bóvedas compartidas." Margin="12,0,0,0"
+                               IsVisible="{Binding HasNoSharedVaults}" />
+
+                    <Button Classes="nav" Content="＋  Nueva bóveda" Command="{Binding NewSharedVaultCommand}"
+                            IsVisible="{Binding IsAdmin}" />
+
+                    <StackPanel IsVisible="{Binding IsAdmin}" Margin="0,20,0,0" Spacing="2">
+                        <TextBlock Classes="section" Text="ADMINISTRACIÓN" />
+                        <Button Classes="nav" Content="👥  Usuarios" Command="{Binding ManageUsersCommand}" />
+                    </StackPanel>
                 </StackPanel>
             </DockPanel>
         </Border>
 
-        <!-- Bóveda seleccionada -->
+        <!-- Página actual -->
         <Grid Grid.Column="1">
-            <ContentControl Content="{Binding CurrentVault}" />
+            <ContentControl Content="{Binding CurrentPage}" />
             <controls:StatusPanel VerticalAlignment="Bottom" Margin="24" />
         </Grid>
     </Grid>

@@ -22,13 +22,17 @@ public sealed class Navigator : INavigator
     private readonly ShellViewModel _shell;
     private readonly AccountService _account;
     private readonly VaultService _vaults;
+    private readonly CompanyDirectory _directory;
     private readonly ClipboardService _clipboard;
 
-    public Navigator(ShellViewModel shell, AccountService account, VaultService vaults, ClipboardService clipboard)
+    public Navigator(
+        ShellViewModel shell, AccountService account, VaultService vaults,
+        CompanyDirectory directory, ClipboardService clipboard)
     {
         _shell = shell;
         _account = account;
         _vaults = vaults;
+        _directory = directory;
         _clipboard = clipboard;
     }
 
@@ -54,7 +58,7 @@ public sealed class Navigator : INavigator
         _shell.CurrentPage = new PendingApprovalViewModel(this, email);
 
     public void GoToHome(VaultSession session) =>
-        _shell.CurrentPage = new VaultWorkspaceViewModel(_account, _vaults, _clipboard, this, session);
+        _shell.CurrentPage = new VaultWorkspaceViewModel(_account, _vaults, _directory, _clipboard, this, session);
 
     public void GoToLoginResult(LoginResult result, string email)
     {

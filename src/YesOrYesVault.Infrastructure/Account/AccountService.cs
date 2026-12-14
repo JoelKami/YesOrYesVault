@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using YesOrYesVault.Core.Abstractions;
 using YesOrYesVault.Core.Crypto;
+using YesOrYesVault.Core.Vault;
 using YesOrYesVault.Infrastructure.Firebase;
 using YesOrYesVault.Infrastructure.Firestore;
 
@@ -415,9 +416,12 @@ public sealed class AccountService
     private async Task CreateGeneralSharedVaultAsync(VaultSession admin, CancellationToken ct)
     {
         using var groupKey = SymmetricKey.Generate();
+        string scope = VaultAad.SharedScope(admin.Domain, "general");
+        var encryptedName = VaultItemCipher.Encrypt(new VaultInfoData("General"), groupKey, VaultAad.VaultInfo(scope));
+
         await _db.CreateAsync(FirestorePaths.BovedaCompartida(admin.Domain, "general"), new Dictionary<string, object?>
         {
-            ["nombre"] = "General",
+            ["nombre_cifrado"] = ToMap(encryptedName),
             ["creador_uid"] = admin.Uid,
             ["miembros"] = new List<object?> { admin.Uid },
             ["sobres_digitales"] = new Dictionary<string, object?>

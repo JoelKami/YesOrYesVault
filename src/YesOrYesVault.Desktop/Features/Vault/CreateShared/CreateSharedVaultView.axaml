@@ -1,0 +1,25 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:YesOrYesVault.Desktop.Features.Vault.CreateShared"
+             xmlns:controls="using:YesOrYesVault.Desktop.Shared.Controls"
+             x:Class="YesOrYesVault.Desktop.Features.Vault.CreateShared.CreateSharedVaultView"
+             x:DataType="vm:CreateSharedVaultViewModel">
+
+    <Border Classes="card">
+        <StackPanel Spacing="14">
+            <TextBlock Classes="title" Text="📁 Nueva bóveda compartida" />
+            <TextBlock Classes="subtitle"
+                       Text="Cada bóveda tiene su propia clave. Solo sus miembros pueden ver su contenido; los miembros se agregan después desde “👥 Miembros”." />
+
+            <TextBox PlaceholderText="Nombre (ej. Servidores, Redes sociales…)" Text="{Binding Name}"
+                     IsEnabled="{Binding !IsBusy}" />
+            <TextBlock Classes="hint" Text="El nombre también se guarda cifrado." />
+
+            <Button Classes="accent wide" Content="Crear bóveda" IsDefault="True" Command="{Binding CreateCommand}" />
+
+            <controls:StatusPanel />
+
+            <Button Classes="link" Content="Cancelar" Command="{Binding CancelCommand}" IsEnabled="{Binding !IsBusy}" />
+        </StackPanel>
+    </Border>
+</UserControl>

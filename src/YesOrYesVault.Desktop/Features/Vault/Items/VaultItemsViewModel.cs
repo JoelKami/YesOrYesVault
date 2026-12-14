@@ -2,33 +2,46 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using YesOrYesVault.Core.Vault;
-using YesOrYesVault.Desktop.Features.Vault.Personal.Editor;
+using YesOrYesVault.Desktop.Features.Vault.Items.Editor;
 using YesOrYesVault.Desktop.Shared;
 using YesOrYesVault.Desktop.Shared.Services;
 using YesOrYesVault.Infrastructure.Vault;
 
-namespace YesOrYesVault.Desktop.Features.Vault.Personal;
+namespace YesOrYesVault.Desktop.Features.Vault.Items;
 
 /// <summary>
-/// Bóveda personal: chips de categorías, búsqueda, lista de credenciales y editor.
-/// Todo se descifra una vez al abrir; filtrar y buscar es local, sin ir a Firestore.
+/// Contenido de una bóveda (personal o compartida): chips de categorías, búsqueda,
+/// lista de credenciales y editor. Todo se descifra una vez al abrir; filtrar y buscar
+/// es local, sin ir a Firestore.
 /// </summary>
-public partial class PersonalVaultViewModel : ViewModelBase, IDisposable
+public partial class VaultItemsViewModel : ViewModelBase, IDisposable
 {
-    private readonly PersonalVault _vault;
+    private readonly OpenedVault _vault;
     private readonly ClipboardService _clipboard;
+    private readonly Action? _onManageMembers;
 
     private List<VaultCategory> _categories = [];
     private List<VaultCredential> _credentials = [];
     private bool _suppressSelection;
 
-    public PersonalVaultViewModel(PersonalVault vault, ClipboardService clipboard)
+    /// <param name="onManageMembers">Solo para bóvedas compartidas abiertas por un admin; null oculta el botón.</param>
+    public VaultItemsViewModel(OpenedVault vault, ClipboardService clipboard, Action? onManageMembers = null)
     {
         _vault = vault;
         _clipboard = clipboard;
+        _onManageMembers = onManageMembers;
         SearchText = "";
         NewCategoryName = "";
     }
+
+    public string VaultName => _vault.Name;
+
+    public string VaultKind => _vault.IsShared ? "Bóveda compartida" : "Bóveda personal";
+
+    public bool CanManageMembers => _onManageMembers is not null;
+
+    [RelayCommand]
+    private void ManageMembers() => _onManageMembers?.Invoke();
 
     public ObservableCollection<CategoryFilter> Filters { get; } = [];
 
@@ -38,7 +51,7 @@ public partial class PersonalVaultViewModel : ViewModelBase, IDisposable
 
     public string EmptyMessage =>
         _credentials.Count == 0
-            ? "La bóveda está vacía. Se puede agregar la primera credencial con “+ Nueva”."
+            ? "La bóveda está vacía. La primera credencial se agrega con “+ Nueva”."
             : "No hay credenciales que coincidan.";
 
     [ObservableProperty]
@@ -105,14 +118,14 @@ public partial class PersonalVaultViewModel : ViewModelBase, IDisposable
         if (index >= 0) _credentials[index] = saved;
         else _credentials.Add(saved);
 
-        RebuildFilters();   // actualiza contadores (y ya llama a ApplyFilter)
+        RebuildFilters(); // actualiza contadores (y ya llama a ApplyFilter)
         Select(VisibleCredentials.FirstOrDefault(i => i.Credential.Id == saved.Id));
     }
 
     private void OnCredentialDeleted(string id)
     {
         _credentials.RemoveAll(c => c.Id == id);
-        RebuildFilters();   // actualiza contadores (y ya llama a ApplyFilter)
+        RebuildFilters();
         CloseEditor();
     }
 

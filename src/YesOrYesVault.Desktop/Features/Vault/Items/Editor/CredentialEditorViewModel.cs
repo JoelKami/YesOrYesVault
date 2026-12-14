@@ -6,7 +6,7 @@ using YesOrYesVault.Desktop.Shared;
 using YesOrYesVault.Desktop.Shared.Services;
 using YesOrYesVault.Infrastructure.Vault;
 
-namespace YesOrYesVault.Desktop.Features.Vault.Personal.Editor;
+namespace YesOrYesVault.Desktop.Features.Vault.Items.Editor;
 
 /// <summary>Opción del selector de categoría. Id null = "Sin categoría".</summary>
 public sealed record CategoryOption(string? Id, string Name);
@@ -14,7 +14,7 @@ public sealed record CategoryOption(string? Id, string Name);
 /// <summary>Crear, ver, editar y eliminar una credencial.</summary>
 public partial class CredentialEditorViewModel : ViewModelBase
 {
-    private readonly PersonalVault _vault;
+    private readonly OpenedVault _vault;
     private readonly ClipboardService _clipboard;
     private readonly Action<VaultCredential> _onSaved;
     private readonly Action<string> _onDeleted;
@@ -22,7 +22,7 @@ public partial class CredentialEditorViewModel : ViewModelBase
     private VaultCredential? _existing;
 
     public CredentialEditorViewModel(
-        PersonalVault vault,
+        OpenedVault vault,
         ClipboardService clipboard,
         IEnumerable<VaultCategory> categories,
         VaultCredential? existing,

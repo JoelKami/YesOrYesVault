@@ -1,6 +1,6 @@
 using YesOrYesVault.Core.Vault;
 
-namespace YesOrYesVault.Desktop.Features.Vault.Personal;
+namespace YesOrYesVault.Desktop.Features.Vault.Items;
 
 public enum CategoryFilterKind
 {

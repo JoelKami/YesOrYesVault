@@ -1,0 +1,51 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:YesOrYesVault.Desktop.Features.Vault.Members"
+             xmlns:controls="using:YesOrYesVault.Desktop.Shared.Controls"
+             x:Class="YesOrYesVault.Desktop.Features.Vault.Members.VaultMembersView"
+             x:DataType="vm:VaultMembersViewModel">
+
+    <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="24,20,24,24">
+
+        <Grid ColumnDefinitions="Auto,*">
+            <Button Classes="link" Content="← Volver a la bóveda" Command="{Binding BackCommand}"
+                    HorizontalAlignment="Left" IsEnabled="{Binding !IsBusy}" />
+        </Grid>
+
+        <StackPanel Grid.Row="1" Spacing="4" Margin="0,8,0,16">
+            <TextBlock Classes="title">
+                <Run Text="👥 Miembros de " />
+                <Run Text="{Binding VaultName}" />
+            </TextBlock>
+            <TextBlock Classes="subtitle"
+                       Text="Agregar a alguien le da acceso a todo el contenido. Quitar a alguien rota la clave: todo se vuelve a cifrar y esa persona ya no puede leer lo nuevo." />
+        </StackPanel>
+
+        <Border Grid.Row="2" Classes="panel" Padding="8">
+            <ScrollViewer>
+                <ItemsControl ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:MemberRow">
+                            <Grid ColumnDefinitions="*,Auto,Auto" Margin="8,8">
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                    <TextBlock Classes="hint" Text="{Binding Detail}" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="1" Classes="info" Text="{Binding Status}"
+                                           VerticalAlignment="Center" Margin="12,0" />
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
+                                    <Button Classes="accent" Content="Agregar" Command="{Binding AddCommand}"
+                                            IsVisible="{Binding CanAdd}" />
+                                    <Button Classes="danger" Content="{Binding RemoveText}"
+                                            Command="{Binding RemoveCommand}" IsVisible="{Binding CanRemove}" />
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Border>
+
+        <controls:StatusPanel Grid.Row="3" Margin="0,12,0,0" />
+    </Grid>
+</UserControl>

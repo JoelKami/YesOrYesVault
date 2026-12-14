@@ -6,28 +6,40 @@ using YesOrYesVault.Infrastructure.Firestore;
 namespace YesOrYesVault.Infrastructure.Vault;
 
 /// <summary>
-/// Bóveda personal abierta: contiene la clave AES de la bóveda en memoria.
+/// Bóveda abierta (personal o compartida): contiene su clave AES en memoria.
 /// Todo se cifra/descifra localmente; Firestore solo recibe blobs.
 /// Dispose = borrar la clave de la memoria.
 ///
-/// Estructura en Firestore:
-///   bovedas_personales/{uid}/categorias/{catId}     datos{cipherText, iv}, fecha_creacion
-///   bovedas_personales/{uid}/credenciales/{credId}  categoria_id, datos{cipherText, iv}, fecha_actualizacion
+/// Estructura en Firestore (igual para ambos tipos):
+///   {bóveda}/categorias/{catId}     datos{cipherText, iv}, fecha_creacion
+///   {bóveda}/credenciales/{credId}  categoria_id, datos{cipherText, iv}, fecha_actualizacion
 /// </summary>
-public sealed class PersonalVault : IDisposable
+public sealed class OpenedVault : IDisposable
 {
     private readonly FirestoreClient _db;
     private readonly SymmetricKey _key;
     private readonly string _basePath;
     private readonly string _scope;
 
-    internal PersonalVault(FirestoreClient db, SymmetricKey key, string basePath, string scope)
+    internal OpenedVault(
+        FirestoreClient db, SymmetricKey key, string basePath, string scope, string id, string name, bool isShared)
     {
         _db = db;
         _key = key;
         _basePath = basePath;
         _scope = scope;
+        Id = id;
+        Name = name;
+        IsShared = isShared;
     }
+
+    /// <summary>Id de la bóveda ("personal" para la bóveda personal).</summary>
+    public string Id { get; }
+
+    /// <summary>Nombre ya descifrado.</summary>
+    public string Name { get; }
+
+    public bool IsShared { get; }
 
     /// <summary>Cuántos ítems no se pudieron descifrar en la última lectura (alterados o dañados).</summary>
     public int LastUnreadableCount { get; private set; }

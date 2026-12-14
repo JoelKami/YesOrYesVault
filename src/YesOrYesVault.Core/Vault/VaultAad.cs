@@ -10,6 +10,8 @@ public static class VaultAad
 
     public static string SharedScope(string domain, string vaultId) => $"shared/{domain}/{vaultId}";
 
+    public static string VaultInfo(string scope) => $"{scope}/info";
+
     public static string Category(string scope, string categoryId) => $"{scope}/categoria/{categoryId}";
 
     public static string Credential(string scope, string credentialId) => $"{scope}/credencial/{credentialId}";
