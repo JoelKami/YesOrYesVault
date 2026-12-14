@@ -105,14 +105,14 @@ public partial class PersonalVaultViewModel : ViewModelBase, IDisposable
         if (index >= 0) _credentials[index] = saved;
         else _credentials.Add(saved);
 
-        ApplyFilter();
+        RebuildFilters();   // actualiza contadores (y ya llama a ApplyFilter)
         Select(VisibleCredentials.FirstOrDefault(i => i.Credential.Id == saved.Id));
     }
 
     private void OnCredentialDeleted(string id)
     {
         _credentials.RemoveAll(c => c.Id == id);
-        ApplyFilter();
+        RebuildFilters();   // actualiza contadores (y ya llama a ApplyFilter)
         CloseEditor();
     }
 
@@ -167,13 +167,20 @@ public partial class PersonalVaultViewModel : ViewModelBase, IDisposable
     {
         string? selectedKey = SelectedFilter?.Key;
 
-        Filters.Clear();
-        Filters.Add(CategoryFilter.All);
-        Filters.Add(CategoryFilter.Uncategorized);
-        foreach (var category in _categories.OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase))
-            Filters.Add(CategoryFilter.For(category));
+        var categoryIds = _categories.Select(c => c.Id).ToHashSet();
+        var countByCategory = _credentials
+            .Where(c => c.CategoryId is not null)
+            .GroupBy(c => c.CategoryId!)
+            .ToDictionary(g => g.Key, g => g.Count());
+        int uncategorized = _credentials.Count(c => c.CategoryId is null || !categoryIds.Contains(c.CategoryId));
 
-        SelectedFilter = Filters.FirstOrDefault(f => f.Key == selectedKey) ?? CategoryFilter.All;
+        Filters.Clear();
+        Filters.Add(CategoryFilter.All(_credentials.Count));
+        Filters.Add(CategoryFilter.Uncategorized(uncategorized));
+        foreach (var category in _categories.OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase))
+            Filters.Add(CategoryFilter.For(category, countByCategory.GetValueOrDefault(category.Id)));
+
+        SelectedFilter = Filters.FirstOrDefault(f => f.Key == selectedKey) ?? Filters[0];
         ApplyFilter();
     }
 

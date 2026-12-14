@@ -9,16 +9,19 @@ public enum CategoryFilterKind
     Category
 }
 
-/// <summary>Chip de filtro: "Todas", "Sin categoría" o una categoría concreta.</summary>
-public sealed record CategoryFilter(string Key, string Label, CategoryFilterKind Kind, string? CategoryId)
+/// <summary>Chip de filtro: "Todas", "Sin categoría" o una categoría concreta, con su número de credenciales.</summary>
+public sealed record CategoryFilter(string Key, string Label, CategoryFilterKind Kind, string? CategoryId, int Count)
 {
-    public static CategoryFilter All { get; } = new("__all", "Todas", CategoryFilterKind.All, null);
+    public string DisplayText => $"{Label} ({Count})";
 
-    public static CategoryFilter Uncategorized { get; } =
-        new("__none", "Sin categoría", CategoryFilterKind.Uncategorized, null);
+    public static CategoryFilter All(int count) =>
+        new("__all", "Todas", CategoryFilterKind.All, null, count);
 
-    public static CategoryFilter For(VaultCategory category) =>
-        new(category.Id, category.Name, CategoryFilterKind.Category, category.Id);
+    public static CategoryFilter Uncategorized(int count) =>
+        new("__none", "Sin categoría", CategoryFilterKind.Uncategorized, null, count);
+
+    public static CategoryFilter For(VaultCategory category, int count) =>
+        new(category.Id, category.Name, CategoryFilterKind.Category, category.Id, count);
 }
 
 /// <summary>Fila de la lista de credenciales.</summary>
