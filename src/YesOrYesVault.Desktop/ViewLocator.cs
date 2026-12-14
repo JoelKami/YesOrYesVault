@@ -1,37 +1,31 @@
-using System;
-using System.Diagnostics.CodeAnalysis;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using YesOrYesVault.Desktop.ViewModels;
+using YesOrYesVault.Desktop.Views;
 
 namespace YesOrYesVault.Desktop;
 
 /// <summary>
-/// Given a view model, returns the corresponding view if possible.
+/// Decide qué vista mostrar para cada ViewModel. Mapeo explícito (sin reflexión):
+/// cuando agreguemos una pantalla nueva, se registra aquí.
 /// </summary>
-[RequiresUnreferencedCode(
-    "Default implementation of ViewLocator involves reflection which may be trimmed away.",
-    Url = "https://docs.avaloniaui.net/docs/concepts/view-locator")]
-public class ViewLocator : IDataTemplate
+public sealed class ViewLocator : IDataTemplate
 {
-    public Control? Build(object? param)
+    private static readonly Dictionary<Type, Func<Control>> Views = new()
     {
-        if (param is null)
-            return null;
-        
-        var name = param.GetType().FullName!.Replace("ViewModel", "View", StringComparison.Ordinal);
-        var type = Type.GetType(name);
+        [typeof(LoginViewModel)] = () => new LoginView(),
+        [typeof(RegisterViewModel)] = () => new RegisterView(),
+        [typeof(CompleteRegistrationViewModel)] = () => new CompleteRegistrationView(),
+        [typeof(RecoveryCodeViewModel)] = () => new RecoveryCodeView(),
+        [typeof(NewDeviceViewModel)] = () => new NewDeviceView(),
+        [typeof(PendingApprovalViewModel)] = () => new PendingApprovalView(),
+        [typeof(HomeViewModel)] = () => new HomeView(),
+    };
 
-        if (type != null)
-        {
-            return (Control)Activator.CreateInstance(type)!;
-        }
-        
-        return new TextBlock { Text = "Not Found: " + name };
-    }
+    public Control? Build(object? param) =>
+        param is not null && Views.TryGetValue(param.GetType(), out var create)
+            ? create()
+            : new TextBlock { Text = $"Vista no encontrada para {param?.GetType().Name}" };
 
-    public bool Match(object? data)
-    {
-        return data is ViewModelBase;
-    }
+    public bool Match(object? data) => data is ViewModelBase;
 }

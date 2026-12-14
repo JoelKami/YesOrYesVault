@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:YesOrYesVault.Desktop.ViewModels"
+             x:Class="YesOrYesVault.Desktop.Views.NewDeviceView"
+             x:DataType="vm:NewDeviceViewModel">
+
+    <Border Classes="card">
+        <StackPanel Spacing="14">
+            <TextBlock Classes="title" Text="💻 Equipo nuevo" />
+            <TextBlock Classes="subtitle"
+                       Text="Este equipo no está registrado en tu cuenta (o fue revocado). Escribe tu código de recuperación para registrarlo con tu huella." />
+
+            <TextBox PlaceholderText="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
+                     Text="{Binding RecoveryCode}" IsEnabled="{Binding !IsBusy}"
+                     FontFamily="Consolas, Cascadia Mono, monospace" />
+
+            <Button Classes="accent wide" Content="Registrar este equipo" IsDefault="True"
+                    Command="{Binding RegisterDeviceCommand}" />
+
+            <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" />
+            <TextBlock Classes="info" Text="{Binding InfoMessage}"
+                       IsVisible="{Binding InfoMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <TextBlock Classes="error" Text="{Binding ErrorMessage}"
+                       IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+            <Button Classes="link" Content="Cancelar" Command="{Binding CancelCommand}"
+                    IsEnabled="{Binding !IsBusy}" />
+        </StackPanel>
+    </Border>
+</UserControl>
