@@ -1,0 +1,17 @@
+# Normaliza saltos de línea: LF en el repo, el formato nativo en cada máquina
+* text=auto
+
+# Código
+*.cs     text diff=csharp
+*.axaml  text
+*.xaml   text
+*.csproj text
+*.slnx   text
+*.json   text
+*.md     text
+
+# Binarios: no tocar
+*.png    binary
+*.ico    binary
+*.dll    binary
+*.exe    binary
