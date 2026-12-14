@@ -5,7 +5,7 @@ namespace YesOrYesVault.Core.Crypto;
 /// <summary>
 /// Par de llaves RSA del usuario. La pública se sube a Firestore en claro (PEM);
 /// la privada solo sale de aquí cifrada mediante <see cref="PrivateKeyProtector"/>.
-/// Úsalo con <c>using</c> para liberar la llave al cerrar sesión.
+/// Con <c>using</c> para liberar la llave al cerrar sesión.
 /// </summary>
 public sealed class UserKeyPair : IDisposable
 {

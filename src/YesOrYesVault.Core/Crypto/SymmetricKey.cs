@@ -5,7 +5,7 @@ namespace YesOrYesVault.Core.Crypto;
 /// <summary>
 /// Clave AES-256 en memoria. Equivale al SecretKey de Kotlin, pero al hacer Dispose
 /// sobrescribe los bytes con ceros para no dejarlos en la RAM.
-/// Úsala siempre con <c>using</c>.
+/// Siempre con <c>using</c>.
 /// </summary>
 public sealed class SymmetricKey : IDisposable
 {

@@ -1,26 +1,31 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
-using YesOrYesVault.Desktop.ViewModels;
-using YesOrYesVault.Desktop.Views;
+using Microsoft.Extensions.DependencyInjection;
+using YesOrYesVault.Desktop.Composition;
+using YesOrYesVault.Desktop.Navigation;
+using YesOrYesVault.Desktop.Shell;
 
 namespace YesOrYesVault.Desktop;
 
 public partial class App : Application
 {
-    public override void Initialize()
-    {
-        AvaloniaXamlLoader.Load(this);
-    }
+    public static IServiceProvider Services { get; private set; } = null!;
+
+    public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
     public override void OnFrameworkInitializationCompleted()
     {
+        Services = ServiceRegistration.Build();
+
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             desktop.MainWindow = new MainWindow
             {
-                DataContext = new MainViewModel(),
+                DataContext = Services.GetRequiredService<ShellViewModel>()
             };
+
+            Services.GetRequiredService<INavigator>().GoToLogin();
         }
 
         base.OnFrameworkInitializationCompleted();

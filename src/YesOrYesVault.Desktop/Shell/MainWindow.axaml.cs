@@ -1,6 +1,6 @@
 using Avalonia.Controls;
 
-namespace YesOrYesVault.Desktop.Views;
+namespace YesOrYesVault.Desktop.Shell;
 
 public partial class MainWindow : Window
 {

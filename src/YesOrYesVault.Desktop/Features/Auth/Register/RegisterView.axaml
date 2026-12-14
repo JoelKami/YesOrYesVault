@@ -1,0 +1,32 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:YesOrYesVault.Desktop.Features.Auth.Register"
+             xmlns:controls="using:YesOrYesVault.Desktop.Shared.Controls"
+             x:Class="YesOrYesVault.Desktop.Features.Auth.Register.RegisterView"
+             x:DataType="vm:RegisterViewModel">
+
+    <Border Classes="card">
+        <StackPanel Spacing="12">
+            <TextBlock Classes="title" Text="Crear cuenta" />
+            <TextBlock Classes="subtitle"
+                       Text="La contraseña maestra nunca sale de este equipo: ni Firebase la ve." />
+
+            <TextBox PlaceholderText="Nombre completo" Text="{Binding NombreCompleto}" IsEnabled="{Binding !IsBusy}" />
+            <TextBox PlaceholderText="Correo de la empresa" Text="{Binding Email}" IsEnabled="{Binding !IsBusy}" />
+            <TextBox PlaceholderText="Contraseña maestra" PasswordChar="•"
+                     Text="{Binding Password}" IsEnabled="{Binding !IsBusy}" />
+            <TextBox PlaceholderText="Repetir contraseña" PasswordChar="•"
+                     Text="{Binding ConfirmPassword}" IsEnabled="{Binding !IsBusy}" />
+
+            <TextBlock Classes="hint" Text="{Binding PasswordHint}" />
+
+            <Button Classes="accent wide" Content="Crear cuenta" IsDefault="True"
+                    Command="{Binding RegisterCommand}" />
+
+            <controls:StatusPanel />
+
+            <Button Classes="link" Content="Ya tengo cuenta" Command="{Binding BackCommand}"
+                    IsEnabled="{Binding !IsBusy}" />
+        </StackPanel>
+    </Border>
+</UserControl>

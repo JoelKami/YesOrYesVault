@@ -1,15 +1,16 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:nav="using:YesOrYesVault.Desktop.Navigation"
              x:Class="YesOrYesVault.Desktop.App"
-             xmlns:local="using:YesOrYesVault.Desktop"
-             RequestedThemeVariant="Default">
-             <!-- "Default" ThemeVariant follows system theme variant. "Dark" or "Light" are other available options. -->
+             RequestedThemeVariant="Dark">
 
+    <!-- Cada ViewModel se resuelve a su vista por convención (ver Navigation/ViewLocator.cs) -->
     <Application.DataTemplates>
-        <local:ViewLocator />
+        <nav:ViewLocator />
     </Application.DataTemplates>
 
     <Application.Styles>
-        <Fluent2Theme />
+        <FluentTheme />
+        <StyleInclude Source="avares://YesOrYesVault.Desktop/Shared/Styles/AppStyles.axaml" />
     </Application.Styles>
 </Application>
