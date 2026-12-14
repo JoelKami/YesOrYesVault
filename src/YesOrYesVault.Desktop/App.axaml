@@ -1,0 +1,37 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:nav="using:YesOrYesVault.Desktop.Navigation"
+             x:Class="YesOrYesVault.Desktop.App"
+             RequestedThemeVariant="Dark">
+
+    <!-- Cada ViewModel se resuelve a su vista por convención (ver Navigation/ViewLocator.cs) -->
+    <Application.DataTemplates>
+        <nav:ViewLocator />
+    </Application.DataTemplates>
+
+    <Application.Styles>
+        <!--
+            Paleta "Yes or Yes" en modo oscuro: rosa como acento, superficies con un tono ciruela.
+            Estos valores reemplazan el azul de Fluent en botones de acento, selección, foco y fondos.
+            Los mismos colores están en Shared/Styles/AppStyles.axaml y Shell/WindowsTitleBar.cs.
+        -->
+        <FluentTheme>
+            <FluentTheme.Palettes>
+                <ColorPaletteResources x:Key="Dark"
+                                       Accent="#D65A8B"
+                                       RegionColor="#15121C"
+                                       AltHigh="#15121C"
+                                       ChromeLow="#1E1A28"
+                                       ChromeMediumLow="#241F30"
+                                       ChromeMedium="#2E2840"
+                                       ChromeHigh="#3A3350"
+                                       ListLow="#241F30"
+                                       ListMedium="#2E2840"
+                                       BaseHigh="#ECE7F2"
+                                       ErrorText="#EF6F6C" />
+            </FluentTheme.Palettes>
+        </FluentTheme>
+
+        <StyleInclude Source="avares://YesOrYesVault.Desktop/Shared/Styles/AppStyles.axaml" />
+    </Application.Styles>
+</Application>

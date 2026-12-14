@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/YesOrYesVault.Core/YesOrYesVault.Core.csproj" />
+    <Project Path="src/YesOrYesVault.Desktop/YesOrYesVault.Desktop.csproj" />
+    <Project Path="src/YesOrYesVault.Infrastructure/YesOrYesVault.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/YesOrYesVault.Core.Tests/YesOrYesVault.Core.Tests.csproj" />
+  </Folder>
+</Solution>

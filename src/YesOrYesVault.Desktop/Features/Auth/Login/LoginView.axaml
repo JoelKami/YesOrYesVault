@@ -1,0 +1,31 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:YesOrYesVault.Desktop.Features.Auth.Login"
+             xmlns:controls="using:YesOrYesVault.Desktop.Shared.Controls"
+             x:Class="YesOrYesVault.Desktop.Features.Auth.Login.LoginView"
+             x:DataType="vm:LoginViewModel">
+
+    <Border Classes="card">
+        <StackPanel Spacing="14">
+            <TextBlock Classes="title" Text="YesOrYesVault" HorizontalAlignment="Center" />
+            <TextBlock Classes="subtitle" HorizontalAlignment="Center" TextAlignment="Center"
+                       Text="Contraseña maestra + huella. Ambos tienen que decir yes." />
+
+            <TextBox PlaceholderText="Correo" Text="{Binding Email}" IsEnabled="{Binding !IsBusy}" />
+            <TextBox PlaceholderText="Contraseña maestra" PasswordChar="•"
+                     Text="{Binding Password}" IsEnabled="{Binding !IsBusy}" />
+
+            <Button Classes="accent wide" Content="Entrar" IsDefault="True"
+                    Command="{Binding LoginCommand}" />
+
+            <controls:StatusPanel />
+
+            <StackPanel Spacing="0">
+                <Button Classes="link" Content="¿Problemas con la huella? Usar código de recuperación"
+                        Command="{Binding GoToRecoveryLoginCommand}" IsEnabled="{Binding !IsBusy}" />
+                <Button Classes="link" Content="¿No tienes cuenta? Crear una"
+                        Command="{Binding GoToRegisterCommand}" IsEnabled="{Binding !IsBusy}" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>
