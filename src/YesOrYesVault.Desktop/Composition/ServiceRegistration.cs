@@ -25,6 +25,7 @@ public static class ServiceRegistration
         services.AddSingleton<CompanyDirectory>();
         services.AddSingleton<VaultService>();
         services.AddSingleton<ClipboardService>();
+        services.AddSingleton<DialogService>();
 
         // Shell y navegación
         services.AddSingleton<ShellViewModel>();

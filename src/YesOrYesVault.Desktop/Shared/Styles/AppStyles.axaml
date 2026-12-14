@@ -14,6 +14,8 @@
         <SolidColorBrush x:Key="CardBorderBrush" Color="#2E2840" />
         <SolidColorBrush x:Key="AvatarBackgroundBrush" Color="#3A2F4F" />
         <SolidColorBrush x:Key="MutedTextBrush" Color="#8E86A0" />
+        <SolidColorBrush x:Key="RowHoverBrush" Color="#262033" />
+        <SolidColorBrush x:Key="TableHeaderBrush" Color="#191521" />
 
         <SolidColorBrush x:Key="AccentBrush" Color="#D65A8B" />
         <SolidColorBrush x:Key="InfoBrush" Color="#4FB3AC" />
@@ -171,5 +173,96 @@
     <Style Selector="ListBox.credentials ListBoxItem">
         <Setter Property="Padding" Value="10,8" />
         <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <!-- ─── Tabla de credenciales ───────────────────────────────────────── -->
+
+    <Style Selector="Border.table-header">
+        <Setter Property="Background" Value="{StaticResource TableHeaderBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="CornerRadius" Value="12,12,0,0" />
+        <Setter Property="Padding" Value="20,6" />
+    </Style>
+
+    <Style Selector="Border.table-row">
+        <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="Padding" Value="20,8" />
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+
+    <Style Selector="Border.table-row:pointerover">
+        <Setter Property="Background" Value="{StaticResource RowHoverBrush}" />
+    </Style>
+
+    <Style Selector="TextBlock.th">
+        <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="Button.th">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Padding" Value="0,6" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+
+    <Style Selector="Button.cell-link">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0,2" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style Selector="Button.cell-link TextBlock.cell-title">
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style Selector="Button.cell-link:pointerover TextBlock.cell-title">
+        <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+        <Setter Property="TextDecorations" Value="Underline" />
+    </Style>
+
+    <Style Selector="Button.copy">
+        <Setter Property="Padding" Value="10,3" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="TextBlock.masked">
+        <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+        <Setter Property="LetterSpacing" Value="1" />
+    </Style>
+
+    <Style Selector="Border.avatar.small">
+        <Setter Property="Width" Value="30" />
+        <Setter Property="Height" Value="30" />
+        <Setter Property="CornerRadius" Value="15" />
+    </Style>
+
+    <Style Selector="Button.cell-copy">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0,4" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style Selector="Button.cell-copy TextBlock.copy-icon">
+        <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="Button.cell-copy:pointerover TextBlock">
+        <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
     </Style>
 </Styles>

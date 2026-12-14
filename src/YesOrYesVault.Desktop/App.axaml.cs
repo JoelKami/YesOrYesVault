@@ -28,6 +28,7 @@ public partial class App : Application
             desktop.MainWindow = window;
 
             Services.GetRequiredService<ClipboardService>().Attach(window);
+            Services.GetRequiredService<DialogService>().Attach(window);
 
             Services.GetRequiredService<INavigator>().GoToLogin();
         }

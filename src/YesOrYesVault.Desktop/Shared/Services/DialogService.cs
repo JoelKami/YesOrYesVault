@@ -1,0 +1,59 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using YesOrYesVault.Desktop.Shell;
+
+namespace YesOrYesVault.Desktop.Shared.Services;
+
+/// <summary>
+/// Diálogos modales sobre la ventana principal. El contenido es un ViewModel:
+/// su vista se resuelve con el ViewLocator, igual que las pantallas normales.
+/// Se conecta a la ventana principal al arrancar la app (ver App.axaml.cs).
+/// </summary>
+public sealed class DialogService
+{
+    private Window? _owner;
+    private Window? _current;
+
+    public void Attach(Window owner) => _owner = owner;
+
+    /// <summary>Muestra el diálogo y termina cuando se cierra (botón, Esc o <see cref="CloseCurrent"/>).</summary>
+    public async Task ShowAsync(ViewModelBase content, string title, double width = 540)
+    {
+        if (_owner is null) return;
+
+        var window = new Window
+        {
+            Title = title,
+            Width = width,
+            MaxHeight = 820,
+            SizeToContent = SizeToContent.Height,
+            CanResize = false,
+            ShowInTaskbar = false,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Content = new Border
+            {
+                Padding = new Thickness(26, 20, 26, 22),
+                Child = new ContentControl { Content = content }
+            }
+        };
+
+        window.Opened += (_, _) => WindowsTitleBar.Apply(window);
+        window.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Escape) window.Close();
+        };
+
+        _current = window;
+        try
+        {
+            await window.ShowDialog(_owner);
+        }
+        finally
+        {
+            if (ReferenceEquals(_current, window)) _current = null;
+        }
+    }
+
+    public void CloseCurrent() => _current?.Close();
+}
