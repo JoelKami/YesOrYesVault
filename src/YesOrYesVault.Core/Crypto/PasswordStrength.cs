@@ -1,6 +1,9 @@
 namespace YesOrYesVault.Core.Crypto;
 
-/// <summary>Nivel de una contraseña: 0 = vacía, 1 = débil, 2 = regular, 3 = fuerte, 4 = muy fuerte.</summary>
+/// <summary>
+/// Nivel de una contraseña: 0 = vacía, 1 = débil, 2 = regular, 3 = fuerte, 4 = muy fuerte,
+/// 5 = ultra fuerte, 6 = irrompible.
+/// </summary>
 public sealed record PasswordStrengthResult(int Score, string Label, string Detail);
 
 /// <summary>
@@ -46,12 +49,16 @@ public static class PasswordStrength
 
         if (password.Length < 10) problem ??= "es muy corta";
 
+        // Cortes en bits pensados para que, con los 4 tipos de carácter (~6.55 bits c/u),
+        // 15 caracteres sea "Fuerte", 25 "Muy fuerte", 40 "Ultra fuerte" y 50 "Irrompible".
         int score = bits switch
         {
-            < 40 => 1,
-            < 60 => 2,
-            < 80 => 3,
-            _ => 4
+            < 52 => 1,
+            < 98 => 2,
+            < 163 => 3,
+            < 262 => 4,
+            < 327 => 5,
+            _ => 6
         };
 
         // Una contraseña con un problema conocido nunca pasa de "Regular"
@@ -62,7 +69,9 @@ public static class PasswordStrength
             1 => "Débil",
             2 => "Regular",
             3 => "Fuerte",
-            _ => "Muy fuerte"
+            4 => "Muy fuerte",
+            5 => "Ultra fuerte",
+            _ => "Irrompible"
         };
 
         return new(score, label, problem ?? $"{password.Length} caracteres");

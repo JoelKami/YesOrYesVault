@@ -23,6 +23,7 @@ public partial class CredentialEditorViewModel : ViewModelBase
     private static readonly IBrush WeakBrush = new SolidColorBrush(Color.Parse("#E0656B"));
     private static readonly IBrush FairBrush = new SolidColorBrush(Color.Parse("#E8B65E"));
     private static readonly IBrush StrongBrush = new SolidColorBrush(Color.Parse("#4FB3AC"));
+    private static readonly IBrush UnbreakableBrush = new SolidColorBrush(Color.Parse("#D65A8B"));
 
     private readonly OpenedVault _vault;
     private readonly ClipboardService _clipboard;
@@ -145,12 +146,13 @@ public partial class CredentialEditorViewModel : ViewModelBase
     {
         1 => WeakBrush,
         2 => FairBrush,
+        6 => UnbreakableBrush,
         _ => StrongBrush
     };
 
-    /// <summary>Los 4 segmentos del medidor: encendidos según el nivel.</summary>
+    /// <summary>Los 6 segmentos del medidor: encendidos según el nivel.</summary>
     public IReadOnlyList<IBrush> StrengthSegments =>
-        Enumerable.Range(1, 4).Select(i => i <= Strength.Score ? StrengthBrush : EmptySegment).ToList();
+        Enumerable.Range(1, 6).Select(i => i <= Strength.Score ? StrengthBrush : EmptySegment).ToList();
 
     // ─── Generador ───────────────────────────────────────────────────────────
 

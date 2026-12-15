@@ -56,11 +56,21 @@ public class PasswordToolsTests
         Assert.Equal(0, PasswordStrength.Evaluate("").Score);
     }
 
-    [Fact]
-    public void Fuerza_de_una_larga_y_variada_es_muy_fuerte()
+    // Base fija de 60 caracteres con los 4 tipos, sin palabras comunes ni repeticiones seguidas
+    private const string VariedBase = "xK9#mQ2$vL7@pR4!tZ8&xK9#mQ2$vL7@pR4!tZ8&xK9#mQ2$vL7@pR4!tZ8&";
+
+    [Theory]
+    [InlineData(14, "Regular")]
+    [InlineData(15, "Fuerte")]
+    [InlineData(24, "Fuerte")]
+    [InlineData(25, "Muy fuerte")]
+    [InlineData(39, "Muy fuerte")]
+    [InlineData(40, "Ultra fuerte")]
+    [InlineData(49, "Ultra fuerte")]
+    [InlineData(50, "Irrompible")]
+    public void Fuerza_segun_longitud_con_los_4_tipos(int length, string expected)
     {
-        // Fija (no generada) para que la prueba no dependa del azar
-        Assert.Equal(4, PasswordStrength.Evaluate("xK9#mQ2$vL7@pR4!tZ8&").Score);
+        Assert.Equal(expected, PasswordStrength.Evaluate(VariedBase[..length]).Label);
     }
 
     [Theory]
@@ -79,4 +89,5 @@ public class PasswordToolsTests
         Assert.True(result.Score <= 2);
         Assert.Equal("contiene una palabra o secuencia común", result.Detail);
     }
+    
 }
