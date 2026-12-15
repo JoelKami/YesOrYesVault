@@ -53,7 +53,7 @@ public sealed class Navigator : INavigator
         _shell.CurrentPage = new CompleteRegistrationViewModel(_account, this, context, nombreCompleto);
 
     public void GoToRecoveryCode(VaultSession session, string recoveryCode) =>
-        _shell.CurrentPage = new RecoveryCodeViewModel(this, session, recoveryCode);
+        _shell.CurrentPage = new RecoveryCodeViewModel(_account, this, session, recoveryCode);
 
     public void GoToNewDevice(AccountContext context) =>
         _shell.CurrentPage = new NewDeviceViewModel(_account, this, context);
