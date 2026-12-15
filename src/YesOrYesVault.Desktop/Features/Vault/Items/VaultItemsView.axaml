@@ -107,7 +107,7 @@
                                             <DockPanel>
                                                 <TextBlock DockPanel.Dock="Right" Classes="copy-icon" Text="⧉" Margin="8,0,0,0"
                                                         IsVisible="{Binding HasUsername}" />
-                                                <TextBlock Text="{Binding Username}" TextTrimming="CharacterEllipsis" />
+                                                 <TextBlock Text="{Binding Username}" TextTrimming="CharacterEllipsis" />
                                             </DockPanel>
                                         </Button>
 
