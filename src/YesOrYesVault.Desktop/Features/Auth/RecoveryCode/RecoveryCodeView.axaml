@@ -1,27 +1,53 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:YesOrYesVault.Desktop.Features.Auth.RecoveryCode"
+             xmlns:auth="using:YesOrYesVault.Desktop.Features.Auth.Shared"
+             xmlns:controls="using:YesOrYesVault.Desktop.Shared.Controls"
              x:Class="YesOrYesVault.Desktop.Features.Auth.RecoveryCode.RecoveryCodeView"
              x:DataType="vm:RecoveryCodeViewModel">
 
-    <Border Classes="card" Width="480">
-        <StackPanel Spacing="14">
-            <TextBlock Classes="title" Text="🗝️ Código de recuperación" />
-            <TextBlock Classes="subtitle"
-                       Text="Junto con la contraseña, permite registrar un equipo nuevo si este se pierde o se formatea. Solo se muestra esta vez." />
+    <Grid ColumnDefinitions="380,*">
 
-            <!-- TextBox de solo lectura para poder seleccionarlo y copiarlo -->
-            <TextBox Classes="code" Text="{Binding RecoveryCode}" IsReadOnly="True"
-                     FontSize="17" HorizontalContentAlignment="Center" TextWrapping="Wrap" />
+        <!-- Contraseña y huella ya dijeron yes -->
+        <auth:AuthBrandPanel PasswordAccepted="True" FingerprintAccepted="True" />
 
-            <Border Classes="warning">
-                <TextBlock TextWrapping="Wrap" FontSize="13"
-                           Text="Debe imprimirse o escribirse en papel y guardarse fuera de esta PC. No en un archivo de texto ni en una captura de pantalla." />
-            </Border>
+        <ScrollViewer Grid.Column="1">
+            <StackPanel Width="400" Margin="0,36" Spacing="16" HorizontalAlignment="Center">
 
-            <CheckBox Content="Ya lo guardé en un lugar seguro" IsChecked="{Binding Saved}" />
+                <auth:StepIndicator CurrentStep="4" />
 
-            <Button Classes="accent wide" Content="Continuar" Command="{Binding ContinueCommand}" />
-        </StackPanel>
-    </Border>
+                <StackPanel Spacing="6">
+                    <TextBlock Text="Código de recuperación" FontSize="26" FontWeight="Bold" Foreground="#F5F2FA" />
+                    <TextBlock FontSize="14" LineHeight="21" Foreground="#A39BB5" TextWrapping="Wrap"
+                               Text="Junto con la contraseña, permite registrar un equipo nuevo si este se pierde o se formatea. Solo se muestra esta vez." />
+                </StackPanel>
+
+                <!-- TextBox de solo lectura para poder seleccionarlo -->
+                <Border Background="#100D16" BorderBrush="#D65A8B" BorderThickness="1" CornerRadius="12" Padding="16,14">
+                    <TextBox Text="{Binding RecoveryCode}" IsReadOnly="True" TextWrapping="Wrap"
+                             HorizontalContentAlignment="Center" FontSize="18" FontWeight="SemiBold"
+                             FontFamily="Consolas, Cascadia Mono, monospace" Foreground="#F5F2FA"
+                             Background="Transparent" BorderThickness="0" Padding="0" />
+                </Border>
+
+                <Border Background="#33E0B25E" BorderBrush="#66E8B65E" BorderThickness="1" CornerRadius="10" Padding="14,10">
+                    <Grid ColumnDefinitions="Auto,*">
+                        <controls:StrokeIcon Data="{x:Static controls:Icons.AlertCircle}" Width="18" Height="18"
+                                             VerticalAlignment="Top" Margin="0,1,10,0" TextElement.Foreground="#E8B65E" />
+                        <TextBlock Grid.Column="1" TextWrapping="Wrap" FontSize="13" LineHeight="19" Foreground="#F3DFB4"
+                                   Text="Hay que imprimirlo o escribirlo en papel y guardarlo fuera de esta PC. No en un archivo de texto ni en una captura de pantalla." />
+                    </Grid>
+                </Border>
+
+                <CheckBox Content="Ya lo guardé en un lugar seguro" IsChecked="{Binding Saved}" />
+
+                <Button Classes="primary" IsDefault="True" Command="{Binding ContinueCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="Entrar a mi bóveda" VerticalAlignment="Center" />
+                        <controls:StrokeIcon Data="{x:Static controls:Icons.ArrowRight}" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
 </UserControl>

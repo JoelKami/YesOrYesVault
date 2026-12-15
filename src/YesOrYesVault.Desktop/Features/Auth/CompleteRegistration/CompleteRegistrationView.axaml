@@ -1,35 +1,101 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:YesOrYesVault.Desktop.Features.Auth.CompleteRegistration"
+             xmlns:auth="using:YesOrYesVault.Desktop.Features.Auth.Shared"
              xmlns:controls="using:YesOrYesVault.Desktop.Shared.Controls"
              x:Class="YesOrYesVault.Desktop.Features.Auth.CompleteRegistration.CompleteRegistrationView"
              x:DataType="vm:CompleteRegistrationViewModel">
 
-    <Border Classes="card">
-        <StackPanel Spacing="14">
-            <TextBlock Classes="title" Text="📧 Verifica tu correo" />
-            <TextBlock Classes="subtitle">
-                <Run Text="Se envió un enlace a " />
-                <Run Text="{Binding Email}" FontWeight="SemiBold" />
-                <Run Text=". Después de abrirlo, se continúa aquí." />
-            </TextBlock>
+    <UserControl.Resources>
+        <SolidColorBrush x:Key="TextControlBackground" Color="#1E1A28" />
+        <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#1E1A28" />
+        <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#1E1A28" />
+        <SolidColorBrush x:Key="TextControlBorderBrush" Color="#2E2840" />
+        <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#4A4160" />
+        <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#D65A8B" />
+        <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#6E6780" />
+    </UserControl.Resources>
 
-            <TextBox PlaceholderText="Nombre completo" Text="{Binding NombreCompleto}" IsEnabled="{Binding !IsBusy}" />
+    <Grid ColumnDefinitions="380,*">
 
-            <TextBlock Classes="hint"
-                       Text="Al continuar se generan las llaves y se registra este equipo con Windows Hello." />
+        <auth:AuthBrandPanel PasswordAccepted="{Binding PasswordAccepted}"
+                             WaitingFingerprint="{Binding WaitingFingerprint}"
+                             FingerprintAccepted="{Binding FingerprintAccepted}" />
 
-            <Button Classes="accent wide" Content="Ya verifiqué, continuar" IsDefault="True"
-                    Command="{Binding ContinueCommand}" />
+        <ScrollViewer Grid.Column="1">
+            <StackPanel Width="400" Margin="0,36" Spacing="16" HorizontalAlignment="Center">
 
-            <controls:StatusPanel />
+                <auth:StepIndicator CurrentStep="{Binding CurrentStep}" />
 
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8">
-                <Button Classes="link" Content="Reenviar correo" Command="{Binding ResendCommand}"
-                        IsEnabled="{Binding !IsBusy}" />
-                <Button Classes="link" Content="Cancelar" Command="{Binding CancelCommand}"
-                        IsEnabled="{Binding !IsBusy}" />
+                <TextBlock Text="{Binding Title}" FontSize="26" FontWeight="Bold" Foreground="#F5F2FA" />
+
+                <!-- Paso 2: verificar el correo -->
+                <TextBlock FontSize="14" LineHeight="21" Foreground="#A39BB5" TextWrapping="Wrap"
+                           IsVisible="{Binding IsVerifyingEmail}"><Run Text="Se envió un enlace a " /><Run Text="{Binding Email}" Foreground="#F5F2FA" FontWeight="SemiBold" /><Run Text=". Al abrirlo, se regresa aquí y se continúa." /></TextBlock>
+
+                <!-- Paso 3: las dos huellas -->
+                <TextBlock Text="Windows Hello pedirá la huella dos veces. La llave se queda guardada en el chip de este equipo."
+                           FontSize="14" LineHeight="21" Foreground="#A39BB5" TextWrapping="Wrap"
+                           IsVisible="{Binding IsRegisteringDevice}" />
+
+                <controls:StatusPanel />
+
+                <StackPanel Spacing="16" IsVisible="{Binding IsVerifyingEmail}">
+                    <StackPanel Spacing="6">
+                        <TextBlock Classes="field-label" Text="Nombre completo" />
+                        <TextBox Classes="field" Text="{Binding NombreCompleto}" IsEnabled="{Binding !IsBusy}" />
+                    </StackPanel>
+
+                    <Button Classes="primary" Content="Ya verifiqué, continuar" IsDefault="True"
+                            Command="{Binding ContinueCommand}" />
+
+                    <Grid ColumnDefinitions="*,10,Auto">
+                        <Button Classes="secondary" Command="{Binding ResendCommand}" IsEnabled="{Binding !IsBusy}">
+                            <TextBlock Text="Reenviar correo" />
+                        </Button>
+                        <Button Grid.Column="2" Classes="tertiary" Content="Cancelar" MinHeight="44"
+                                Command="{Binding CancelCommand}" IsEnabled="{Binding !IsBusy}" />
+                    </Grid>
+                </StackPanel>
+
+                <!-- Las dos huellas, con su estado -->
+                <Border Background="#1E1A28" BorderBrush="#2E2840" BorderThickness="1"
+                        CornerRadius="14" Padding="18" IsVisible="{Binding IsRegisteringDevice}">
+                    <StackPanel Spacing="14">
+                        <Grid ColumnDefinitions="Auto,*">
+                            <Border Width="40" Height="40" CornerRadius="20" BorderThickness="2"
+                                    BorderBrush="{Binding FirstBrush}" Margin="0,0,14,0">
+                                <Panel>
+                                    <controls:StrokeIcon Data="{x:Static controls:Icons.Fingerprint}" Width="20" Height="20"
+                                                         TextElement.Foreground="{Binding FirstBrush}" IsVisible="{Binding !FirstDone}" />
+                                    <controls:StrokeIcon Data="{x:Static controls:Icons.Check}" Width="18" Height="18"
+                                                         TextElement.Foreground="#D65A8B" IsVisible="{Binding FirstDone}" />
+                                </Panel>
+                            </Border>
+                            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="Huella 1 de 2" FontSize="13" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding FirstText}" FontSize="12" Foreground="#8E86A0" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid ColumnDefinitions="Auto,*">
+                            <Border Width="40" Height="40" CornerRadius="20" BorderThickness="2"
+                                    BorderBrush="{Binding SecondBrush}" Margin="0,0,14,0">
+                                <Panel>
+                                    <controls:StrokeIcon Data="{x:Static controls:Icons.Fingerprint}" Width="20" Height="20"
+                                                         TextElement.Foreground="{Binding SecondBrush}" IsVisible="{Binding !SecondDone}" />
+                                    <controls:StrokeIcon Data="{x:Static controls:Icons.Check}" Width="18" Height="18"
+                                                         TextElement.Foreground="#D65A8B" IsVisible="{Binding SecondDone}" />
+                                </Panel>
+                            </Border>
+                            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="Huella 2 de 2" FontSize="13" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding SecondText}" FontSize="12" Foreground="#8E86A0" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
             </StackPanel>
-        </StackPanel>
-    </Border>
+        </ScrollViewer>
+    </Grid>
 </UserControl>

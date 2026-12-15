@@ -1,0 +1,103 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:YesOrYesVault.Desktop.Shared.Controls"
+             x:Class="YesOrYesVault.Desktop.Features.Auth.Shared.StepIndicator">
+
+    <!-- Pasos del registro: 1 Cuenta · 2 Correo · 3 Huella · 4 Código -->
+    <UserControl.Styles>
+        <Style Selector="Border.step">
+            <Setter Property="Width" Value="22" />
+            <Setter Property="Height" Value="22" />
+            <Setter Property="CornerRadius" Value="11" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="#3D3552" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="Background" Duration="0:0:0.25" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.step.current">
+            <Setter Property="Background" Value="#D65A8B" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+        <Style Selector="Border.step.done">
+            <Setter Property="Background" Value="#1A4FB3AC" />
+            <Setter Property="BorderBrush" Value="#4FB3AC" />
+        </Style>
+        <Style Selector="Border.step TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="#8E86A0" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.step.current TextBlock">
+            <Setter Property="Foreground" Value="#FFFFFF" />
+            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
+        <Style Selector="TextBlock.step-label">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="#8E86A0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="8,0,0,0" />
+        </Style>
+        <Style Selector="TextBlock.step-label.current">
+            <Setter Property="Foreground" Value="#F5F2FA" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="TextBlock.step-label.done">
+            <Setter Property="Foreground" Value="#A39BB5" />
+        </Style>
+        <Style Selector="Border.step-line">
+            <Setter Property="Height" Value="1" />
+            <Setter Property="Background" Value="#2E2840" />
+            <Setter Property="Margin" Value="8,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.step-line.done">
+            <Setter Property="Background" Value="#4FB3AC" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,*,Auto,Auto,*,Auto,Auto">
+        <Border x:Name="Step1" Classes="step">
+            <Panel>
+                <TextBlock x:Name="Number1" Text="1" />
+                <controls:StrokeIcon x:Name="Check1" Data="{x:Static controls:Icons.Check}" Width="12" Height="12"
+                                     TextElement.Foreground="#4FB3AC" IsVisible="False" />
+            </Panel>
+        </Border>
+        <TextBlock x:Name="Label1" Grid.Column="1" Classes="step-label" Text="Cuenta" />
+        <Border x:Name="Line1" Grid.Column="2" Classes="step-line" />
+
+        <Border x:Name="Step2" Grid.Column="3" Classes="step">
+            <Panel>
+                <TextBlock x:Name="Number2" Text="2" />
+                <controls:StrokeIcon x:Name="Check2" Data="{x:Static controls:Icons.Check}" Width="12" Height="12"
+                                     TextElement.Foreground="#4FB3AC" IsVisible="False" />
+            </Panel>
+        </Border>
+        <TextBlock x:Name="Label2" Grid.Column="4" Classes="step-label" Text="Correo" />
+        <Border x:Name="Line2" Grid.Column="5" Classes="step-line" />
+
+        <Border x:Name="Step3" Grid.Column="6" Classes="step">
+            <Panel>
+                <TextBlock x:Name="Number3" Text="3" />
+                <controls:StrokeIcon x:Name="Check3" Data="{x:Static controls:Icons.Check}" Width="12" Height="12"
+                                     TextElement.Foreground="#4FB3AC" IsVisible="False" />
+            </Panel>
+        </Border>
+        <TextBlock x:Name="Label3" Grid.Column="7" Classes="step-label" Text="Huella" />
+        <Border x:Name="Line3" Grid.Column="8" Classes="step-line" />
+
+        <Border x:Name="Step4" Grid.Column="9" Classes="step">
+            <Panel>
+                <TextBlock x:Name="Number4" Text="4" />
+                <controls:StrokeIcon x:Name="Check4" Data="{x:Static controls:Icons.Check}" Width="12" Height="12"
+                                     TextElement.Foreground="#4FB3AC" IsVisible="False" />
+            </Panel>
+        </Border>
+        <TextBlock x:Name="Label4" Grid.Column="10" Classes="step-label" Text="Código" />
+    </Grid>
+</UserControl>

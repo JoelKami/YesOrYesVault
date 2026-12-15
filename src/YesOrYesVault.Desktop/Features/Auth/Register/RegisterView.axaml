@@ -17,43 +17,6 @@
         <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#6E6780" />
     </UserControl.Resources>
 
-    <UserControl.Styles>
-        <!-- Indicador de pasos -->
-        <Style Selector="Border.step">
-            <Setter Property="Width" Value="22" />
-            <Setter Property="Height" Value="22" />
-            <Setter Property="CornerRadius" Value="11" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="BorderBrush" Value="#3D3552" />
-        </Style>
-        <Style Selector="Border.step.current">
-            <Setter Property="Background" Value="#D65A8B" />
-            <Setter Property="BorderThickness" Value="0" />
-        </Style>
-        <Style Selector="Border.step > TextBlock">
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="Foreground" Value="#8E86A0" />
-            <Setter Property="HorizontalAlignment" Value="Center" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
-        <Style Selector="Border.step.current > TextBlock">
-            <Setter Property="Foreground" Value="#FFFFFF" />
-            <Setter Property="FontWeight" Value="Bold" />
-        </Style>
-        <Style Selector="TextBlock.step-label">
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="Foreground" Value="#8E86A0" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="Margin" Value="8,0,0,0" />
-        </Style>
-        <Style Selector="Border.step-line">
-            <Setter Property="Height" Value="1" />
-            <Setter Property="Background" Value="#2E2840" />
-            <Setter Property="Margin" Value="8,0" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
-    </UserControl.Styles>
-
     <Grid ColumnDefinitions="380,*">
 
         <auth:AuthBrandPanel />
@@ -61,20 +24,7 @@
         <ScrollViewer Grid.Column="1">
             <StackPanel Width="400" Margin="0,36" Spacing="16" HorizontalAlignment="Center">
 
-                <!-- Pasos: Cuenta · Correo · Huella · Código -->
-                <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,*,Auto,Auto,*,Auto,Auto">
-                    <Border Classes="step current"><TextBlock Text="1" /></Border>
-                    <TextBlock Grid.Column="1" Classes="step-label" Text="Cuenta" Foreground="#F5F2FA" FontWeight="SemiBold" />
-                    <Border Grid.Column="2" Classes="step-line" />
-                    <Border Grid.Column="3" Classes="step"><TextBlock Text="2" /></Border>
-                    <TextBlock Grid.Column="4" Classes="step-label" Text="Correo" />
-                    <Border Grid.Column="5" Classes="step-line" />
-                    <Border Grid.Column="6" Classes="step"><TextBlock Text="3" /></Border>
-                    <TextBlock Grid.Column="7" Classes="step-label" Text="Huella" />
-                    <Border Grid.Column="8" Classes="step-line" />
-                    <Border Grid.Column="9" Classes="step"><TextBlock Text="4" /></Border>
-                    <TextBlock Grid.Column="10" Classes="step-label" Text="Código" />
-                </Grid>
+                <auth:StepIndicator CurrentStep="1" />
 
                 <StackPanel Spacing="6">
                     <TextBlock Text="Crear cuenta" FontSize="26" FontWeight="Bold" Foreground="#F5F2FA" />
