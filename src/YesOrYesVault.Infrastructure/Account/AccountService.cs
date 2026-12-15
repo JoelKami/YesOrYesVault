@@ -1,15 +1,15 @@
 using System.Security.Cryptography;
 using YesOrYesVault.Core.Abstractions;
 using YesOrYesVault.Core.Crypto;
-using YesOrYesVault.Core.Vault;
 using YesOrYesVault.Infrastructure.Firebase;
 using YesOrYesVault.Infrastructure.Firestore;
 
 namespace YesOrYesVault.Infrastructure.Account;
 
 /// <summary>
-/// Orquesta los flujos de cuenta uniendo la cripto de Core con Firebase y Windows Hello:
-/// registro, verificación de correo, inicio de sesión y alta de equipo con código de recuperación.
+/// Flujos de cuenta: registro, verificación de correo, inicio de sesión y alta de equipo
+/// con código de recuperación. El usuario es independiente de cualquier organización:
+/// las organizaciones se crean o se unen después (ver OrganizationService).
 /// </summary>
 public sealed class AccountService
 {
@@ -58,9 +58,9 @@ public sealed class AccountService
     public Task<bool> IsEmailVerifiedAsync(CancellationToken ct = default) => _auth.IsEmailVerifiedAsync(ct);
 
     /// <summary>
-    /// Paso 2 (con el correo ya verificado): genera llaves, perfil, registra este equipo
-    /// con Windows Hello y crea la copia de recuperación. Devuelve el código de recuperación,
-    /// que se muestra UNA sola vez.
+    /// Paso 2 (con el correo ya verificado): perfil, llaves, registro de este equipo con
+    /// Windows Hello, copia de recuperación y bóveda personal. Devuelve el código de
+    /// recuperación, que se muestra una sola vez.
     /// </summary>
     public async Task<(VaultSession Session, string RecoveryCode)> CompleteRegistrationAsync(
         AccountContext context, string nombreCompleto, CancellationToken ct = default)
@@ -68,50 +68,29 @@ public sealed class AccountService
         if (string.IsNullOrWhiteSpace(nombreCompleto))
             throw new AccountException("Escribe tu nombre.");
         if (!await _auth.IsEmailVerifiedAsync(ct))
-            throw new AccountException("Todavía no verificas tu correo. Abre el enlace que te enviamos.");
+            throw new AccountException("Todavía no se verifica el correo. Hay que abrir el enlace que se envió.");
         if (!await _hello.IsAvailableAsync())
             throw new AccountException("Configura Windows Hello (huella o PIN) en Configuración → Cuentas → Opciones de inicio de sesión.");
 
         var fb = _auth.RequireSession();
-        string uid = fb.Uid, dominio = fb.Domain;
-        var now = DateTimeOffset.UtcNow;
+        string uid = fb.Uid;
+        string nombre = nombreCompleto.Trim();
 
-        // ¿Somos los primeros de esta empresa? → ADMIN
-        bool isFirst = false;
-        if (await _db.GetAsync(FirestorePaths.Empresa(dominio), ct) is null)
-        {
-            try
-            {
-                await _db.CreateAsync(FirestorePaths.Empresa(dominio), new Dictionary<string, object?>
-                {
-                    ["dominio"] = dominio,
-                    ["nombre"] = dominio,
-                    ["creado_por_uid"] = uid,
-                    ["fecha_creacion"] = now
-                }, ct);
-                isFirst = true;
-            }
-            catch (FirestoreException e) when (e.IsPreconditionFailed)
-            {
-                // Otra persona creó la empresa justo al mismo tiempo: entramos como MEMBER
-            }
-        }
+        if (await _db.GetAsync(FirestorePaths.Usuario(uid), ct) is not null)
+            throw new AccountException("Esta cuenta ya tiene perfil. Inicia sesión normalmente.");
 
-        string rol = isFirst ? "ADMIN" : "MEMBER";
         var keys = UserKeyPair.Generate();
         try
         {
-            await _db.CreateAsync(FirestorePaths.Usuario(dominio, uid), new Dictionary<string, object?>
+            await _db.CreateAsync(FirestorePaths.Usuario(uid), new Dictionary<string, object?>
             {
                 ["email"] = fb.Email,
-                ["nombre_completo"] = nombreCompleto.Trim(),
-                ["rol"] = rol,
+                ["nombre_completo"] = nombre,
                 ["public_key"] = keys.ExportPublicKeyPem(),
-                ["activo"] = isFirst,
-                ["fecha_registro"] = now
+                ["fecha_registro"] = DateTimeOffset.UtcNow
             }, ct);
 
-            await RegisterThisDeviceAsync(context, uid, dominio, keys, ct);
+            await RegisterThisDeviceAsync(context, uid, keys, ct);
 
             string recoveryCode = RecoveryCode.Generate();
             byte[] codeBytes = RecoveryCode.Parse(recoveryCode);
@@ -120,10 +99,10 @@ public sealed class AccountService
                 var blob = PrivateKeyProtector.Protect(
                     keys, context.Master.EncryptionKey, codeBytes, PrivateKeyProtector.RecoveryContext(uid));
 
-                await _db.SetAsync(FirestorePaths.Recuperacion(dominio, uid), new Dictionary<string, object?>
+                await _db.SetAsync(FirestorePaths.Recuperacion(uid), new Dictionary<string, object?>
                 {
-                    ["llave_privada"] = ToMap(blob),
-                    ["fecha_creacion"] = now
+                    ["llave_privada"] = EncryptedPayloadMapper.ToMap(blob),
+                    ["fecha_creacion"] = DateTimeOffset.UtcNow
                 }, ct);
             }
             finally
@@ -131,13 +110,8 @@ public sealed class AccountService
                 CryptographicOperations.ZeroMemory(codeBytes);
             }
 
-            var session = new VaultSession(uid, fb.Email, dominio, nombreCompleto.Trim(), rol, keys);
-
-            if (isFirst)
-            {
-                await EnsurePersonalVaultAsync(session, ct);
-                await CreateGeneralSharedVaultAsync(session, ct);
-            }
+            var session = new VaultSession(uid, fb.Email, nombre, keys);
+            await EnsurePersonalVaultAsync(session, ct);
 
             context.Dispose();
             return (session, recoveryCode);
@@ -166,7 +140,7 @@ public sealed class AccountService
                 return new LoginResult(LoginStatus.EmailNotVerified, Context: context);
 
             var fb = _auth.RequireSession();
-            var user = await _db.GetAsync(FirestorePaths.Usuario(fb.Domain, fb.Uid), ct);
+            var user = await _db.GetAsync(FirestorePaths.Usuario(fb.Uid), ct);
             if (user is null)
                 return new LoginResult(LoginStatus.RegistrationIncomplete, Context: context);
 
@@ -174,7 +148,7 @@ public sealed class AccountService
             var local = _devices.Get(fb.Uid);
             var device = local is null
                 ? null
-                : await _db.GetAsync(FirestorePaths.Dispositivo(fb.Domain, fb.Uid, local.DeviceId), ct);
+                : await _db.GetAsync(FirestorePaths.Dispositivo(fb.Uid, local.DeviceId), ct);
 
             if (local is null || device is null || !await _hello.HasKeyAsync(local.KeyName))
             {
@@ -184,21 +158,21 @@ public sealed class AccountService
 
             // Huella → secreto_chip → KEK → llave privada
             byte[] challenge = Convert.FromBase64String(device.GetString("reto")
-                ?? throw new AccountException("El registro de este equipo está dañado. Usa tu código de recuperación."));
+                ?? throw new AccountException("El registro de este equipo está dañado. Usa el código de recuperación."));
             byte[] secret = await _hello.DeriveSecretAsync(local.KeyName, challenge, ct);
 
             UserKeyPair keys;
             try
             {
                 keys = PrivateKeyProtector.Unprotect(
-                    FromMap(device.GetMap("llave_privada")),
+                    EncryptedPayloadMapper.FromMap(device.GetMap("llave_privada")),
                     master.EncryptionKey,
                     secret,
                     PrivateKeyProtector.DeviceContext(fb.Uid, local.DeviceId));
             }
             catch (CryptographicException)
             {
-                throw new AccountException("No se pudo abrir tu llave en este equipo. Usa tu código de recuperación.");
+                throw new AccountException("No se pudo abrir la llave en este equipo. Usa el código de recuperación.");
             }
             finally
             {
@@ -224,9 +198,8 @@ public sealed class AccountService
     }
 
     /// <summary>
-    /// Inicio de sesión con contraseña + código de recuperación, sin huella.
-    /// Sirve cuando la huella de este equipo ya no funciona (Windows reinstalado, Hello reconfigurado...):
-    /// abre la llave con el código y vuelve a registrar este equipo con Windows Hello.
+    /// Inicio de sesión con contraseña + código de recuperación (sin huella): abre la llave
+    /// con el código y vuelve a registrar este equipo con Windows Hello.
     /// </summary>
     public async Task<LoginResult> LoginWithRecoveryCodeAsync(
         string email, string password, string recoveryCode, CancellationToken ct = default)
@@ -242,7 +215,7 @@ public sealed class AccountService
                 return new LoginResult(LoginStatus.EmailNotVerified, Context: context);
 
             var fb = _auth.RequireSession();
-            if (await _db.GetAsync(FirestorePaths.Usuario(fb.Domain, fb.Uid), ct) is null)
+            if (await _db.GetAsync(FirestorePaths.Usuario(fb.Uid), ct) is null)
                 return new LoginResult(LoginStatus.RegistrationIncomplete, Context: context);
 
             return await RecoverOnThisDeviceAsync(context, recoveryCode, ct);
@@ -260,10 +233,10 @@ public sealed class AccountService
         AccountContext context, string recoveryCode, CancellationToken ct = default)
     {
         var fb = _auth.RequireSession();
-        var user = await _db.GetAsync(FirestorePaths.Usuario(fb.Domain, fb.Uid), ct)
-                   ?? throw new AccountException("Tu cuenta no tiene perfil. Completa el registro.");
-        var recovery = await _db.GetAsync(FirestorePaths.Recuperacion(fb.Domain, fb.Uid), ct)
-                       ?? throw new AccountException("Tu cuenta no tiene copia de recuperación.");
+        var user = await _db.GetAsync(FirestorePaths.Usuario(fb.Uid), ct)
+                   ?? throw new AccountException("La cuenta no tiene perfil. Hay que completar el registro.");
+        var recovery = await _db.GetAsync(FirestorePaths.Recuperacion(fb.Uid), ct)
+                       ?? throw new AccountException("La cuenta no tiene copia de recuperación.");
 
         byte[] codeBytes;
         try
@@ -279,7 +252,7 @@ public sealed class AccountService
         try
         {
             keys = PrivateKeyProtector.Unprotect(
-                FromMap(recovery.GetMap("llave_privada")),
+                EncryptedPayloadMapper.FromMap(recovery.GetMap("llave_privada")),
                 context.Master.EncryptionKey,
                 codeBytes,
                 PrivateKeyProtector.RecoveryContext(fb.Uid));
@@ -298,7 +271,7 @@ public sealed class AccountService
             if (!await _hello.IsAvailableAsync())
                 throw new AccountException("Configura Windows Hello en este equipo para poder registrarlo.");
 
-            await RegisterThisDeviceAsync(context, fb.Uid, fb.Domain, keys, ct);
+            await RegisterThisDeviceAsync(context, fb.Uid, keys, ct);
             return await FinishUnlockAsync(context, user, keys, ct);
         }
         catch
@@ -330,32 +303,18 @@ public sealed class AccountService
     {
         var fb = _auth.RequireSession();
 
-        // Defensa extra: la llave que abrimos debe corresponder a la pública publicada
+        // Defensa extra: la llave abierta debe corresponder a la pública publicada en el perfil
         if (user.GetString("public_key") != keys.ExportPublicKeyPem())
-            throw new AccountException("Tu llave no coincide con la registrada en tu perfil. Contacta al administrador.");
+            throw new AccountException("La llave no coincide con la registrada en el perfil.");
 
-        var session = new VaultSession(
-            fb.Uid,
-            fb.Email,
-            fb.Domain,
-            user.GetString("nombre_completo") ?? fb.Email,
-            user.GetString("rol") ?? "MEMBER",
-            keys);
-
+        var session = new VaultSession(fb.Uid, fb.Email, user.GetString("nombre_completo") ?? fb.Email, keys);
         context.Dispose();
-
-        if (user.GetBool("activo") != true)
-        {
-            SignOut(session);
-            return new LoginResult(LoginStatus.PendingApproval);
-        }
 
         await EnsurePersonalVaultAsync(session, ct);
         return new LoginResult(LoginStatus.Unlocked, Session: session);
     }
 
-    private async Task RegisterThisDeviceAsync(
-        AccountContext context, string uid, string dominio, UserKeyPair keys, CancellationToken ct)
+    private async Task RegisterThisDeviceAsync(AccountContext context, string uid, UserKeyPair keys, CancellationToken ct)
     {
         string deviceId = Guid.NewGuid().ToString("N");
         string keyName = $"YesOrYesVault_{uid}";
@@ -367,7 +326,7 @@ public sealed class AccountService
         {
             try
             {
-                await _db.DeleteAsync(FirestorePaths.Dispositivo(dominio, uid, previous.DeviceId), ct);
+                await _db.DeleteAsync(FirestorePaths.Dispositivo(uid, previous.DeviceId), ct);
             }
             catch (FirestoreException)
             {
@@ -375,19 +334,19 @@ public sealed class AccountService
             }
         }
 
-        await _hello.CreateKeyAsync(keyName, ct);                    // huella #1: crear la llave en el TPM
+        await _hello.CreateKeyAsync(keyName, ct);                                // huella #1: crear la llave en el TPM
         byte[] challenge = RandomNumberGenerator.GetBytes(32);
-        byte[] secret = await _hello.DeriveSecretAsync(keyName, challenge, ct); // huella #2: firmar el reto
+        byte[] secret = await _hello.DeriveSecretAsync(keyName, challenge, ct);   // huella #2: firmar el reto
         try
         {
             var blob = PrivateKeyProtector.Protect(
                 keys, context.Master.EncryptionKey, secret, PrivateKeyProtector.DeviceContext(uid, deviceId));
 
-            await _db.CreateAsync(FirestorePaths.Dispositivo(dominio, uid, deviceId), new Dictionary<string, object?>
+            await _db.CreateAsync(FirestorePaths.Dispositivo(uid, deviceId), new Dictionary<string, object?>
             {
                 ["nombre"] = Environment.MachineName,
                 ["reto"] = Convert.ToBase64String(challenge),
-                ["llave_privada"] = ToMap(blob),
+                ["llave_privada"] = EncryptedPayloadMapper.ToMap(blob),
                 ["fecha_registro"] = DateTimeOffset.UtcNow
             }, ct);
 
@@ -401,7 +360,7 @@ public sealed class AccountService
 
     private async Task EnsurePersonalVaultAsync(VaultSession session, CancellationToken ct)
     {
-        string path = FirestorePaths.BovedaPersonal(session.Domain, session.Uid);
+        string path = FirestorePaths.BovedaPersonal(session.Uid);
         var vault = await _db.GetAsync(path, ct);
         if (!string.IsNullOrEmpty(vault?.GetString("sobre_digital_personal"))) return;
 
@@ -412,34 +371,4 @@ public sealed class AccountService
             ["fecha_creacion"] = DateTimeOffset.UtcNow
         }, ct);
     }
-
-    private async Task CreateGeneralSharedVaultAsync(VaultSession admin, CancellationToken ct)
-    {
-        using var groupKey = SymmetricKey.Generate();
-        string scope = VaultAad.SharedScope(admin.Domain, "general");
-        var encryptedName = VaultItemCipher.Encrypt(new VaultInfoData("General"), groupKey, VaultAad.VaultInfo(scope));
-
-        await _db.CreateAsync(FirestorePaths.BovedaCompartida(admin.Domain, "general"), new Dictionary<string, object?>
-        {
-            ["nombre_cifrado"] = ToMap(encryptedName),
-            ["creador_uid"] = admin.Uid,
-            ["miembros"] = new List<object?> { admin.Uid },
-            ["sobres_digitales"] = new Dictionary<string, object?>
-            {
-                [admin.Uid] = DigitalEnvelope.Seal(groupKey, admin.Keys.ExportPublicKeyPem())
-            },
-            ["version_clave"] = 1L,
-            ["fecha_creacion"] = DateTimeOffset.UtcNow
-        }, ct);
-    }
-
-    private static Dictionary<string, object?> ToMap(EncryptedPayload payload) => new()
-    {
-        ["cipherText"] = payload.CipherText,
-        ["iv"] = payload.Iv
-    };
-
-    private static EncryptedPayload FromMap(IReadOnlyDictionary<string, object?> map) =>
-        new(map.GetValueOrDefault("cipherText") as string ?? throw new AccountException("Llave cifrada incompleta."),
-            map.GetValueOrDefault("iv") as string ?? throw new AccountException("Llave cifrada incompleta."));
 }

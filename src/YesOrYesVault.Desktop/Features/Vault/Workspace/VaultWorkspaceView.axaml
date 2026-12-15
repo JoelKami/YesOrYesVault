@@ -2,56 +2,91 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:YesOrYesVault.Desktop.Features.Vault.Workspace"
              xmlns:vault="using:YesOrYesVault.Infrastructure.Vault"
+             xmlns:org="using:YesOrYesVault.Infrastructure.Organizations"
              xmlns:controls="using:YesOrYesVault.Desktop.Shared.Controls"
              x:Class="YesOrYesVault.Desktop.Features.Vault.Workspace.VaultWorkspaceView"
              x:DataType="vm:VaultWorkspaceViewModel">
 
-    <Grid ColumnDefinitions="240,*">
+    <Grid ColumnDefinitions="250,*">
 
         <!-- Barra lateral -->
         <Border Grid.Column="0" Classes="sidebar">
             <DockPanel>
+
+                <!-- Abajo: selector de organización y usuario -->
                 <StackPanel DockPanel.Dock="Bottom" Spacing="4">
+                    <TextBlock Classes="section" Text="ORGANIZACIÓN" />
+
+                    <ComboBox ItemsSource="{Binding Organizations}" SelectedItem="{Binding SelectedOrganization}"
+                              HorizontalAlignment="Stretch" IsVisible="{Binding !HasNoOrganizations}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="org:OrgSummary">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Classes="hint" Text="{Binding RoleLabel}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+
+                    <TextBlock Classes="hint" Text="Sin organización" Margin="8,0,0,0"
+                               IsVisible="{Binding HasNoOrganizations}" />
+
+                    <StackPanel Orientation="Horizontal" Spacing="2">
+                        <Button Classes="link" Content="+ Crear" Command="{Binding CreateOrganizationCommand}" />
+                        <Button Classes="link" Content="Unirme con código" Command="{Binding JoinOrganizationCommand}" />
+                    </StackPanel>
+
+                    <Border Height="1" Background="{StaticResource CardBorderBrush}" Margin="0,10" />
+
                     <TextBlock Text="{Binding Greeting}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Classes="hint" Text="{Binding Details}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Classes="hint" Text="{Binding Email}" TextTrimming="CharacterEllipsis" />
                     <Button Classes="wide" Content="Cerrar sesión" Margin="0,8,0,0"
                             Command="{Binding SignOutCommand}" />
                 </StackPanel>
 
+                <!-- Arriba: bóvedas -->
                 <StackPanel Spacing="2">
                     <TextBlock Classes="title" FontSize="18" Text="YesOrYesVault" Margin="8,0,0,16" />
 
                     <TextBlock Classes="section" Text="PERSONAL" />
                     <Button Classes="nav" Content="Mi bóveda" Command="{Binding OpenPersonalCommand}" />
 
-                    <Grid ColumnDefinitions="*,Auto" Margin="0,20,0,0">
-                        <TextBlock Classes="section" Text="COMPARTIDAS" VerticalAlignment="Center" />
-                        <Button Grid.Column="1" Classes="link" Content="⟳" ToolTip.Tip="Actualizar lista"
-                                Command="{Binding RefreshSharedVaultsCommand}" Padding="6,0" />
-                    </Grid>
+                    <StackPanel IsVisible="{Binding HasOrganization}" Spacing="2">
+                        <Grid ColumnDefinitions="*,Auto" Margin="0,20,0,0">
+                            <TextBlock Classes="section" Text="COMPARTIDAS" VerticalAlignment="Center" />
+                            <Button Grid.Column="1" Classes="link" Content="⟳" ToolTip.Tip="Actualizar"
+                                    Command="{Binding RefreshSharedVaultsCommand}" Padding="6,0" />
+                        </Grid>
 
-                    <ListBox Classes="sidebar" ItemsSource="{Binding SharedVaults}"
-                             SelectedItem="{Binding SelectedSharedVault}">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate x:DataType="vault:SharedVaultSummary">
-                                <Grid ColumnDefinitions="*,Auto">
-                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Grid.Column="1" Classes="hint" Text="{Binding MemberCount, StringFormat='👤{0}'}"
-                                               ToolTip.Tip="Miembros" Margin="6,0,0,0" />
-                                </Grid>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
+                        <ListBox Classes="sidebar" ItemsSource="{Binding SharedVaults}"
+                                 SelectedItem="{Binding SelectedSharedVault}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vault:SharedVaultSummary">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Grid.Column="1" Classes="hint" Text="{Binding MemberCount, StringFormat='👤{0}'}"
+                                                   ToolTip.Tip="Miembros" Margin="6,0,0,0" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
 
-                    <TextBlock Classes="hint" Text="Aún no hay bóvedas compartidas." Margin="12,0,0,0"
-                               IsVisible="{Binding HasNoSharedVaults}" />
+                        <TextBlock Classes="hint" Text="Aún no hay bóvedas compartidas." Margin="12,0,0,0"
+                                   IsVisible="{Binding HasNoSharedVaults}" />
 
-                    <Button Classes="nav" Content="＋  Nueva bóveda" Command="{Binding NewSharedVaultCommand}"
-                            IsVisible="{Binding IsAdmin}" />
+                        <TextBlock Classes="info" FontSize="12" Text="{Binding PendingAccessText}" Margin="12,4,0,0"
+                                   IsVisible="{Binding HasPendingAccess}"
+                                   ToolTip.Tip="Un administrador con acceso debe abrir la app para concederlo." />
 
-                    <StackPanel IsVisible="{Binding IsAdmin}" Margin="0,20,0,0" Spacing="2">
-                        <TextBlock Classes="section" Text="ADMINISTRACIÓN" />
-                        <Button Classes="nav" Content="Usuarios" Command="{Binding ManageUsersCommand}" />
+                        <Button Classes="nav" Content="+  Nueva bóveda" Command="{Binding NewSharedVaultCommand}"
+                                IsVisible="{Binding IsOrgAdmin}" />
+
+                        <StackPanel IsVisible="{Binding IsOrgAdmin}" Margin="0,20,0,0" Spacing="2">
+                            <TextBlock Classes="section" Text="ADMINISTRACIÓN" />
+                            <Button Classes="nav" Content="Miembros" Command="{Binding ShowOrganizationMembersCommand}" />
+                            <Button Classes="nav" Content="Invitaciones" Command="{Binding ShowInvitationsCommand}" />
+                        </StackPanel>
                     </StackPanel>
                 </StackPanel>
             </DockPanel>

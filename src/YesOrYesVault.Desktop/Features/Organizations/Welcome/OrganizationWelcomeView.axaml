@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:YesOrYesVault.Desktop.Features.Organizations.Welcome"
+             x:Class="YesOrYesVault.Desktop.Features.Organizations.Welcome.OrganizationWelcomeView"
+             x:DataType="vm:OrganizationWelcomeViewModel">
+
+    <Border Classes="card" Width="460">
+        <StackPanel Spacing="14">
+            <TextBlock Classes="title" Text="Aún no hay una organización" />
+            <TextBlock Classes="subtitle"
+                       Text="Las organizaciones permiten compartir bóvedas con un equipo. La bóveda personal es independiente y está disponible siempre, en cualquier organización." />
+
+            <Button Classes="accent wide" Content="Crear una organización" Command="{Binding CreateCommand}" />
+            <TextBlock Classes="hint" Text="Quien la crea queda como administrador y puede invitar a otros con un código." />
+
+            <Button Classes="wide" Content="Unirme con un código de invitación" Command="{Binding JoinCommand}" Margin="0,6,0,0" />
+            <TextBlock Classes="hint" Text="Un administrador de la organización genera el código." />
+
+            <Button Classes="link" Content="Por ahora, solo usar mi bóveda personal" Command="{Binding SkipCommand}"
+                    Margin="0,6,0,0" />
+        </StackPanel>
+    </Border>
+</UserControl>

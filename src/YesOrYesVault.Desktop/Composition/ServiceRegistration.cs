@@ -7,6 +7,7 @@ using YesOrYesVault.Infrastructure.Account;
 using YesOrYesVault.Infrastructure.Firebase;
 using YesOrYesVault.Infrastructure.Firestore;
 using YesOrYesVault.Infrastructure.Hardware;
+using YesOrYesVault.Infrastructure.Organizations;
 using YesOrYesVault.Infrastructure.Vault;
 
 namespace YesOrYesVault.Desktop.Composition;
@@ -22,8 +23,8 @@ public static class ServiceRegistration
         AddDevice(services);
 
         services.AddSingleton<AccountService>();
-        services.AddSingleton<CompanyDirectory>();
         services.AddSingleton<VaultService>();
+        services.AddSingleton<OrganizationService>();
         services.AddSingleton<ClipboardService>();
         services.AddSingleton<DialogService>();
 
@@ -47,5 +48,6 @@ public static class ServiceRegistration
     {
         services.AddSingleton<IHardwareKeyProvider, WindowsHelloKeyProvider>();
         services.AddSingleton(_ => new LocalDeviceStore());
+        services.AddSingleton(_ => new LocalPreferencesStore());
     }
 }
