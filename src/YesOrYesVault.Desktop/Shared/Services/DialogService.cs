@@ -33,6 +33,7 @@ public sealed class DialogService
             SizeToContent = SizeToContent.Height,
             CanResize = false,
             ShowInTaskbar = false,
+            Icon = _owner.Icon,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Content = edgeToEdge
                 ? new ContentControl { Content = content }

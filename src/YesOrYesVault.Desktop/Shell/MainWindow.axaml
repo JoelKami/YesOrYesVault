@@ -6,7 +6,8 @@
         Title="YesOrYesVault"
         Width="980" Height="620"
         MinWidth="560" MinHeight="620"
-        WindowStartupLocation="CenterScreen">
+        WindowStartupLocation="CenterScreen"
+        Icon="/Assets/YesOrYesVault.ico">
 
     <!-- Pantalla actual; el ViewLocator elige la vista según el ViewModel -->
     <ContentControl Content="{Binding CurrentPage}" />
