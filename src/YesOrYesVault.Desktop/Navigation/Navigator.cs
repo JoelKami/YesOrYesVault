@@ -1,6 +1,5 @@
 using YesOrYesVault.Desktop.Features.Auth.CompleteRegistration;
 using YesOrYesVault.Desktop.Features.Auth.Login;
-using YesOrYesVault.Desktop.Features.Auth.NewDevice;
 using YesOrYesVault.Desktop.Features.Auth.RecoveryCode;
 using YesOrYesVault.Desktop.Features.Auth.RecoveryLogin;
 using YesOrYesVault.Desktop.Features.Auth.Register;
@@ -55,8 +54,9 @@ public sealed class Navigator : INavigator
     public void GoToRecoveryCode(VaultSession session, string recoveryCode) =>
         _shell.CurrentPage = new RecoveryCodeViewModel(_account, this, session, recoveryCode);
 
+    /// <summary>Equipo no registrado: la misma pantalla de "Entrar con código", ya con la contraseña verificada.</summary>
     public void GoToNewDevice(AccountContext context) =>
-        _shell.CurrentPage = new NewDeviceViewModel(_account, this, context);
+        _shell.CurrentPage = new RecoveryLoginViewModel(_account, this, context);
 
     public void GoToHome(VaultSession session) =>
         _shell.CurrentPage = new VaultWorkspaceViewModel(

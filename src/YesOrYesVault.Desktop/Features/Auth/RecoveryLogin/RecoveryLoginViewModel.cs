@@ -8,8 +8,11 @@ using YesOrYesVault.Infrastructure.Account;
 namespace YesOrYesVault.Desktop.Features.Auth.RecoveryLogin;
 
 /// <summary>
-/// Inicio de sesión con contraseña + código de recuperación (sin huella).
-/// Al entrar, este equipo se vuelve a registrar con Windows Hello (dos huellas).
+/// Entrar con el código de recuperación y volver a registrar este equipo con Windows Hello (dos huellas).
+/// Dos modos:
+///   · Desde "Entrar con código": se piden correo, contraseña y código.
+///   · Equipo no registrado (el login ya verificó la contraseña): llega con un <see cref="AccountContext"/>
+///     y solo se pide el código; la contraseña sale con su "Yes!" desde el inicio.
 /// </summary>
 public partial class RecoveryLoginViewModel : ViewModelBase
 {
@@ -22,14 +25,34 @@ public partial class RecoveryLoginViewModel : ViewModelBase
     private readonly AccountService _account;
     private readonly INavigator _nav;
 
-    public RecoveryLoginViewModel(AccountService account, INavigator nav)
+    /// <summary>Sesión ya abierta con la contraseña (modo equipo no registrado); null en el modo normal.</summary>
+    private readonly AccountContext? _context;
+
+    public RecoveryLoginViewModel(AccountService account, INavigator nav, AccountContext? context = null)
     {
         _account = account;
         _nav = nav;
-        Email = "";
+        _context = context;
+        Email = context?.Email ?? "";
         Password = "";
         RecoveryCode = "";
+        IsPasswordAccepted = context is not null;
     }
+
+    /// <summary>La contraseña ya se verificó en el login: solo falta el código.</summary>
+    public bool IsNewDevice => _context is not null;
+
+    public bool AsksForPassword => !IsNewDevice;
+
+    public string Title => IsNewDevice ? "Este equipo no está registrado" : "Entrar con código";
+
+    public string Subtitle => IsNewDevice
+        ? "La contraseña es correcta, pero esta PC no tiene la llave de la cuenta (equipo nuevo, Windows reinstalado o Windows Hello reconfigurado). Con el código de recuperación se registra de nuevo."
+        : "Para cuando la huella de este equipo ya no funciona (Windows reinstalado, Windows Hello reconfigurado…). Al entrar, este equipo se registra de nuevo.";
+
+    public string BackQuestion => IsNewDevice ? "¿Es otra cuenta?" : "¿La huella sí funciona?";
+
+    public string BackText => IsNewDevice ? "Volver al inicio de sesión" : "Iniciar sesión normal";
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(LoginCommand))]
@@ -81,15 +104,14 @@ public partial class RecoveryLoginViewModel : ViewModelBase
     // ─── Acciones ────────────────────────────────────────────────────────────
 
     private bool CanLogin() =>
-        !string.IsNullOrWhiteSpace(Email)
-        && Password.Length > 0
+        (IsNewDevice || (!string.IsNullOrWhiteSpace(Email) && Password.Length > 0))
         && RecoveryCode.Replace("-", "").Replace(" ", "").Length >= 32;
 
     [RelayCommand(CanExecute = nameof(CanLogin))]
     private Task LoginAsync() => RunAsync(async () =>
     {
         string email = Email;
-        IsPasswordAccepted = false;
+        IsPasswordAccepted = IsNewDevice;
         FingerprintStep = 0;
 
         var progress = new Progress<RecoveryStage>(stage =>
@@ -119,7 +141,9 @@ public partial class RecoveryLoginViewModel : ViewModelBase
 
         try
         {
-            var result = await _account.LoginWithRecoveryCodeAsync(email, Password, RecoveryCode, progress);
+            var result = _context is not null
+                ? await _account.RecoverOnThisDeviceAsync(_context, RecoveryCode, progress)
+                : await _account.LoginWithRecoveryCodeAsync(email, Password, RecoveryCode, progress);
             Password = "";
             RecoveryCode = "";
 
@@ -135,12 +159,17 @@ public partial class RecoveryLoginViewModel : ViewModelBase
         }
         catch
         {
-            IsPasswordAccepted = false;
+            // En modo equipo nuevo la contraseña sigue siendo válida: se puede reintentar con otro código
+            IsPasswordAccepted = IsNewDevice;
             FingerprintStep = 0;
             throw;
         }
-    }, busyMessage: "Verificando la contraseña…");
+    }, busyMessage: IsNewDevice ? "Abriendo la llave con el código…" : "Verificando la contraseña…");
 
     [RelayCommand]
-    private void Back() => _nav.GoToLogin();
+    private void Back()
+    {
+        if (_context is not null) _account.Cancel(_context); // cierra la sesión que abrió el login
+        _nav.GoToLogin();
+    }
 }
