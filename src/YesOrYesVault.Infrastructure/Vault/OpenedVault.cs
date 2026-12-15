@@ -139,12 +139,17 @@ public sealed class OpenedVault : IDisposable
         return credentials;
     }
 
-    /// <summary>Crea (id null) o reemplaza una credencial.</summary>
+    /// <summary>
+    /// Crea (id null) o reemplaza una credencial. Con <paramref name="previous"/> (la versión guardada),
+    /// si algo cambió, esa versión pasa al historial (ver <see cref="CredentialHistory"/>); todo va
+    /// en el mismo blob cifrado.
+    /// </summary>
     public async Task<VaultCredential> SaveCredentialAsync(
-        string? id, string? categoryId, CredentialData data, CancellationToken ct = default)
+        string? id, string? categoryId, CredentialData data, VaultCredential? previous = null, CancellationToken ct = default)
     {
         id ??= NewId();
         var now = DateTimeOffset.UtcNow;
+        data = CredentialHistory.Apply(previous, data, categoryId);
         var payload = VaultItemCipher.Encrypt(data, _key, VaultAad.Credential(_scope, id));
 
         await _db.SetAsync($"{CredentialsPath}/{id}", new Dictionary<string, object?>
@@ -155,6 +160,23 @@ public sealed class OpenedVault : IDisposable
         }, ct);
 
         return new VaultCredential(id, categoryId, data, now);
+    }
+
+    /// <summary>
+    /// Borra el historial de una credencial (p. ej. si una contraseña vieja se filtró). Solo se
+    /// reescribe el blob cifrado: la fecha de última modificación no cambia.
+    /// </summary>
+    public async Task<VaultCredential> ClearCredentialHistoryAsync(VaultCredential credential, CancellationToken ct = default)
+    {
+        var data = credential.Data with { History = null };
+        var payload = VaultItemCipher.Encrypt(data, _key, VaultAad.Credential(_scope, credential.Id));
+
+        await _db.UpdateAsync($"{CredentialsPath}/{credential.Id}", new Dictionary<string, object?>
+        {
+            ["datos"] = EncryptedPayloadMapper.ToMap(payload)
+        }, ct);
+
+        return credential with { Data = data };
     }
 
     public Task DeleteCredentialAsync(string id, CancellationToken ct = default) =>
