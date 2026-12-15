@@ -8,7 +8,10 @@ using YesOrYesVault.Infrastructure.Account;
 
 namespace YesOrYesVault.Desktop.Features.Auth.Register;
 
-/// <summary>Paso 1 del registro: datos de la cuenta y contraseña maestra.</summary>
+/// <summary>
+/// Paso 1 del registro: correo y contraseña maestra (lo que necesita Firebase para crear la cuenta).
+/// El nombre se pide en el paso 2, que es por donde pasan todos los caminos (nuevo o retomado).
+/// </summary>
 public partial class RegisterViewModel : ViewModelBase
 {
     private static readonly IBrush EmptySegment = new SolidColorBrush(Color.Parse("#2E2840"));
@@ -26,15 +29,10 @@ public partial class RegisterViewModel : ViewModelBase
     {
         _account = account;
         _nav = nav;
-        NombreCompleto = "";
         Email = "";
         Password = "";
         ConfirmPassword = "";
     }
-
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(RegisterCommand))]
-    public partial string NombreCompleto { get; set; }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RegisterCommand))]
@@ -93,8 +91,7 @@ public partial class RegisterViewModel : ViewModelBase
     // ─── Acciones ────────────────────────────────────────────────────────────
 
     private bool CanRegister() =>
-        !string.IsNullOrWhiteSpace(NombreCompleto)
-        && Email.Contains('@')
+        Email.Contains('@')
         && Password.Length >= AccountService.MinPasswordLength
         && Password == ConfirmPassword;
 
@@ -104,7 +101,7 @@ public partial class RegisterViewModel : ViewModelBase
         var context = await _account.StartRegistrationAsync(Email, Password);
         Password = "";
         ConfirmPassword = "";
-        _nav.GoToCompleteRegistration(context, NombreCompleto);
+        _nav.GoToCompleteRegistration(context, null);
     }, busyMessage: "Creando la cuenta…");
 
     [RelayCommand]

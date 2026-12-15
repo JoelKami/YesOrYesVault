@@ -42,8 +42,10 @@
 
                 <StackPanel Spacing="16" IsVisible="{Binding IsVerifyingEmail}">
                     <StackPanel Spacing="6">
-                        <TextBlock Classes="field-label" Text="Nombre completo" />
-                        <TextBox Classes="field" Text="{Binding NombreCompleto}" IsEnabled="{Binding !IsBusy}" />
+                        <TextBlock Classes="field-label" Text="¿Cómo te llamas?" />
+                        <TextBox Classes="field" PlaceholderText="Nombre completo" Text="{Binding NombreCompleto}"
+                                 IsEnabled="{Binding !IsBusy}" />
+                        <TextBlock Text="Así te verán los demás miembros en las organizaciones." FontSize="12" Foreground="#6E6780" />
                     </StackPanel>
 
                     <Button Classes="primary" Content="Ya verifiqué, continuar" IsDefault="True"

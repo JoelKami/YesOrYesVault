@@ -35,11 +35,6 @@
                 <controls:StatusPanel />
 
                 <StackPanel Spacing="6">
-                    <TextBlock Classes="field-label" Text="Nombre completo" />
-                    <TextBox Classes="field" Text="{Binding NombreCompleto}" IsEnabled="{Binding !IsBusy}" />
-                </StackPanel>
-
-                <StackPanel Spacing="6">
                     <TextBlock Classes="field-label" Text="Correo" />
                     <TextBox Classes="field" PlaceholderText="nombre@correo.com" Text="{Binding Email}"
                              IsEnabled="{Binding !IsBusy}" />
