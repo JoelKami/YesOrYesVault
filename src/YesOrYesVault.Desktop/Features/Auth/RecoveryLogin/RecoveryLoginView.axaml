@@ -1,29 +1,122 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:YesOrYesVault.Desktop.Features.Auth.RecoveryLogin"
+             xmlns:auth="using:YesOrYesVault.Desktop.Features.Auth.Shared"
              xmlns:controls="using:YesOrYesVault.Desktop.Shared.Controls"
              x:Class="YesOrYesVault.Desktop.Features.Auth.RecoveryLogin.RecoveryLoginView"
              x:DataType="vm:RecoveryLoginViewModel">
 
-    <Border Classes="card">
-        <StackPanel Spacing="14">
-            <TextBlock Classes="title" Text="🗝️ Entrar con código" />
-            <TextBlock Classes="subtitle"
-                       Text="Para cuando la huella de este equipo ya no funciona (Windows reinstalado, Windows Hello reconfigurado…). Al entrar, este equipo se registra de nuevo." />
+    <UserControl.Resources>
+        <SolidColorBrush x:Key="TextControlBackground" Color="#1E1A28" />
+        <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#1E1A28" />
+        <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#1E1A28" />
+        <SolidColorBrush x:Key="TextControlBorderBrush" Color="#2E2840" />
+        <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#4A4160" />
+        <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#D65A8B" />
+        <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#6E6780" />
+    </UserControl.Resources>
 
-            <TextBox PlaceholderText="Correo" Text="{Binding Email}" IsEnabled="{Binding !IsBusy}" />
-            <TextBox PlaceholderText="Contraseña maestra" PasswordChar="•"
-                     Text="{Binding Password}" IsEnabled="{Binding !IsBusy}" />
-            <TextBox Classes="code" PlaceholderText="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
-                     Text="{Binding RecoveryCode}" IsEnabled="{Binding !IsBusy}" />
+    <Grid ColumnDefinitions="380,*">
 
-            <Button Classes="accent wide" Content="Entrar y registrar este equipo" IsDefault="True"
-                    Command="{Binding LoginCommand}" />
+        <auth:AuthBrandPanel PasswordAccepted="{Binding IsPasswordAccepted}"
+                             WaitingFingerprint="{Binding WaitingFingerprint}"
+                             FingerprintAccepted="{Binding FingerprintAccepted}" />
 
-            <controls:StatusPanel />
+        <ScrollViewer Grid.Column="1">
+            <StackPanel Width="380" Margin="0,48" Spacing="16" HorizontalAlignment="Center">
 
-            <Button Classes="link" Content="Volver" Command="{Binding BackCommand}"
-                    IsEnabled="{Binding !IsBusy}" />
-        </StackPanel>
-    </Border>
+                <StackPanel Spacing="6">
+                    <TextBlock Text="Entrar con código" FontSize="26" FontWeight="Bold" Foreground="#F5F2FA" />
+                    <TextBlock FontSize="14" LineHeight="21" Foreground="#A39BB5" TextWrapping="Wrap"
+                               Text="Para cuando la huella de este equipo ya no funciona (Windows reinstalado, Windows Hello reconfigurado…). Al entrar, este equipo se registra de nuevo." />
+                </StackPanel>
+
+                <controls:StatusPanel />
+
+                <StackPanel Spacing="16" IsVisible="{Binding !IsRegisteringDevice}">
+                    <StackPanel Spacing="6">
+                        <TextBlock Classes="field-label" Text="Correo" />
+                        <TextBox Classes="field" PlaceholderText="nombre@correo.com" Text="{Binding Email}"
+                                 IsEnabled="{Binding !IsBusy}" />
+                    </StackPanel>
+
+                    <StackPanel Spacing="6">
+                        <TextBlock Classes="field-label" Text="Contraseña maestra" />
+                        <TextBox Classes="field" PasswordChar="•" RevealPassword="{Binding IsPasswordVisible}"
+                                 Text="{Binding Password}" IsEnabled="{Binding !IsBusy}">
+                            <TextBox.InnerRightContent>
+                                <Button Classes="field-icon" Margin="0,0,4,0" ToolTip.Tip="Mostrar u ocultar"
+                                        Command="{Binding TogglePasswordVisibilityCommand}">
+                                    <Panel>
+                                        <controls:StrokeIcon Data="{x:Static controls:Icons.Eye}" IsVisible="{Binding !IsPasswordVisible}" />
+                                        <controls:StrokeIcon Data="{x:Static controls:Icons.EyeOff}" IsVisible="{Binding IsPasswordVisible}" />
+                                    </Panel>
+                                </Button>
+                            </TextBox.InnerRightContent>
+                        </TextBox>
+                    </StackPanel>
+
+                    <StackPanel Spacing="6">
+                        <TextBlock Classes="field-label" Text="Código de recuperación" />
+                        <TextBox Classes="field" PlaceholderText="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
+                                 Text="{Binding RecoveryCode}" IsEnabled="{Binding !IsBusy}"
+                                 FontFamily="Consolas, Cascadia Mono, monospace" />
+                        <TextBlock Text="El que se guardó en papel al crear la cuenta. Se aceptan minúsculas y sin guiones."
+                                   FontSize="12" Foreground="#6E6780" TextWrapping="Wrap" />
+                    </StackPanel>
+
+                    <Button Classes="primary" IsDefault="True" Command="{Binding LoginCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="Entrar y registrar este equipo" VerticalAlignment="Center" />
+                            <controls:StrokeIcon Data="{x:Static controls:Icons.ArrowRight}" />
+                        </StackPanel>
+                    </Button>
+
+                    <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center" Margin="0,6,0,0">
+                        <TextBlock Text="¿La huella sí funciona?" FontSize="13" Foreground="#8E86A0" VerticalAlignment="Center" />
+                        <Button Classes="tertiary" Content="Iniciar sesión normal" Command="{Binding BackCommand}"
+                                IsEnabled="{Binding !IsBusy}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Registro del equipo: las dos huellas con su estado -->
+                <Border Background="#1E1A28" BorderBrush="#2E2840" BorderThickness="1" CornerRadius="14" Padding="18"
+                        IsVisible="{Binding IsRegisteringDevice}">
+                    <StackPanel Spacing="14">
+                        <Grid ColumnDefinitions="Auto,*">
+                            <Border Width="40" Height="40" CornerRadius="20" BorderThickness="2"
+                                    BorderBrush="{Binding FirstBrush}" Margin="0,0,14,0">
+                                <Panel>
+                                    <controls:StrokeIcon Data="{x:Static controls:Icons.Fingerprint}" Width="20" Height="20"
+                                                         TextElement.Foreground="{Binding FirstBrush}" IsVisible="{Binding !FirstDone}" />
+                                    <controls:StrokeIcon Data="{x:Static controls:Icons.Check}" Width="18" Height="18"
+                                                         TextElement.Foreground="#D65A8B" IsVisible="{Binding FirstDone}" />
+                                </Panel>
+                            </Border>
+                            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="Huella 1 de 2" FontSize="13" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding FirstText}" FontSize="12" Foreground="#8E86A0" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid ColumnDefinitions="Auto,*">
+                            <Border Width="40" Height="40" CornerRadius="20" BorderThickness="2"
+                                    BorderBrush="{Binding SecondBrush}" Margin="0,0,14,0">
+                                <Panel>
+                                    <controls:StrokeIcon Data="{x:Static controls:Icons.Fingerprint}" Width="20" Height="20"
+                                                         TextElement.Foreground="{Binding SecondBrush}" IsVisible="{Binding !SecondDone}" />
+                                    <controls:StrokeIcon Data="{x:Static controls:Icons.Check}" Width="18" Height="18"
+                                                         TextElement.Foreground="#D65A8B" IsVisible="{Binding SecondDone}" />
+                                </Panel>
+                            </Border>
+                            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="Huella 2 de 2" FontSize="13" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding SecondText}" FontSize="12" Foreground="#8E86A0" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
 </UserControl>

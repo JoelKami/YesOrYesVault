@@ -32,7 +32,11 @@ public sealed class AccountService
     // Registro
     // ═════════════════════════════════════════════════════════════════════════
 
-    /// <summary>Paso 1: crea la cuenta en Firebase (con el AuthKey) y manda el correo de verificación.</summary>
+    /// <summary>
+    /// Paso 1: crea la cuenta en Firebase (con el AuthKey) y manda el correo de verificación.
+    /// Si el correo ya tiene una cuenta a medio registrar y la contraseña es la misma, se retoma
+    /// (sin la contraseña nadie puede continuar el registro de otro: Firebase no lo deja entrar).
+    /// </summary>
     public async Task<AccountContext> StartRegistrationAsync(string email, string password, CancellationToken ct = default)
     {
         email = email.Trim();
@@ -42,7 +46,16 @@ public sealed class AccountService
         var master = await MasterKeyDerivation.DeriveAsync(password, email, ct: ct);
         try
         {
-            await _auth.SignUpAsync(email, master.AuthKey, ct);
+            try
+            {
+                await _auth.SignUpAsync(email, master.AuthKey, ct);
+            }
+            catch (FirebaseAuthException e) when (e.Code == "EMAIL_EXISTS")
+            {
+                await ResumeExistingRegistrationAsync(email, master, ct);
+                return new AccountContext(email, master);
+            }
+
             await _auth.SendEmailVerificationAsync(ct);
             return new AccountContext(email, master);
         }
@@ -62,8 +75,10 @@ public sealed class AccountService
     /// Windows Hello, copia de recuperación y bóveda personal. Devuelve el código de
     /// recuperación, que se muestra una sola vez.
     /// </summary>
+    /// <param name="progress">Avisa cada paso (correo verificado, huella 1, huella 2, terminando) para la pantalla.</param>
     public async Task<(VaultSession Session, string RecoveryCode)> CompleteRegistrationAsync(
-        AccountContext context, string nombreCompleto, CancellationToken ct = default)
+        AccountContext context, string nombreCompleto, IProgress<RegistrationStage>? progress = null,
+        CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(nombreCompleto))
             throw new AccountException("Escribe tu nombre.");
@@ -72,43 +87,56 @@ public sealed class AccountService
         if (!await _hello.IsAvailableAsync())
             throw new AccountException("Configura Windows Hello (huella o PIN) en Configuración → Cuentas → Opciones de inicio de sesión.");
 
+        progress?.Report(RegistrationStage.EmailVerified);
+
         var fb = _auth.RequireSession();
         string uid = fb.Uid;
         string nombre = nombreCompleto.Trim();
 
-        if (await _db.GetAsync(FirestorePaths.Usuario(uid), ct) is not null)
-            throw new AccountException("Esta cuenta ya tiene perfil. Inicia sesión normalmente.");
+        if (await IsRegistrationCompleteAsync(uid, ct))
+            throw new AccountException("Esta cuenta ya está registrada. Inicia sesión normalmente.");
 
+        // Nada se guarda hasta tener las dos huellas: si se cancela una, se puede reintentar desde aquí.
+        // Perfil, equipo y copia de recuperación van juntos en un solo commit atómico.
         var keys = UserKeyPair.Generate();
         try
         {
-            await _db.CreateAsync(FirestorePaths.Usuario(uid), new Dictionary<string, object?>
-            {
-                ["email"] = fb.Email,
-                ["nombre_completo"] = nombre,
-                ["public_key"] = keys.ExportPublicKeyPem(),
-                ["fecha_registro"] = DateTimeOffset.UtcNow
-            }, ct);
-
-            await RegisterThisDeviceAsync(context, uid, keys, ct);
+            var device = await PrepareDeviceAsync(context, uid, keys, progress, ct);
+            progress?.Report(RegistrationStage.Finishing);
 
             string recoveryCode = RecoveryCode.Generate();
             byte[] codeBytes = RecoveryCode.Parse(recoveryCode);
+            EncryptedPayload recoveryBlob;
             try
             {
-                var blob = PrivateKeyProtector.Protect(
+                recoveryBlob = PrivateKeyProtector.Protect(
                     keys, context.Master.EncryptionKey, codeBytes, PrivateKeyProtector.RecoveryContext(uid));
-
-                await _db.SetAsync(FirestorePaths.Recuperacion(uid), new Dictionary<string, object?>
-                {
-                    ["llave_privada"] = EncryptedPayloadMapper.ToMap(blob),
-                    ["fecha_creacion"] = DateTimeOffset.UtcNow
-                }, ct);
             }
             finally
             {
                 CryptographicOperations.ZeroMemory(codeBytes);
             }
+
+            await _db.CommitAsync(
+            [
+                // Set sin precondición: también repara perfiles de registros que quedaron a medias
+                // (las reglas solo lo permiten mientras no exista la copia de recuperación)
+                new FirestoreWrite.Set(FirestorePaths.Usuario(uid), new Dictionary<string, object?>
+                {
+                    ["email"] = fb.Email,
+                    ["nombre_completo"] = nombre,
+                    ["public_key"] = keys.ExportPublicKeyPem(),
+                    ["fecha_registro"] = DateTimeOffset.UtcNow
+                }),
+                new FirestoreWrite.Set(device.DocumentPath, device.Fields) { MustExist = false },
+                new FirestoreWrite.Set(FirestorePaths.Recuperacion(uid), new Dictionary<string, object?>
+                {
+                    ["llave_privada"] = EncryptedPayloadMapper.ToMap(recoveryBlob),
+                    ["fecha_creacion"] = DateTimeOffset.UtcNow
+                })
+            ], ct);
+
+            _devices.Save(uid, device.Local);
 
             var session = new VaultSession(uid, fb.Email, nombre, keys);
             await EnsurePersonalVaultAsync(session, ct);
@@ -127,7 +155,12 @@ public sealed class AccountService
     // Inicio de sesión
     // ═════════════════════════════════════════════════════════════════════════
 
-    public async Task<LoginResult> LoginAsync(string email, string password, CancellationToken ct = default)
+    /// <param name="progress">
+    /// Avisa cuando la contraseña fue aceptada (antes de pedir la huella) y cuando la huella abrió la llave,
+    /// para que la pantalla lo muestre en cada paso.
+    /// </param>
+    public async Task<LoginResult> LoginAsync(
+        string email, string password, IProgress<LoginStage>? progress = null, CancellationToken ct = default)
     {
         email = email.Trim();
         var master = await MasterKeyDerivation.DeriveAsync(password, email, ct: ct);
@@ -135,6 +168,7 @@ public sealed class AccountService
         try
         {
             await _auth.SignInAsync(email, master.AuthKey, ct);
+            progress?.Report(LoginStage.PasswordAccepted); // Firebase aceptó la AuthKey: la contraseña es correcta
 
             if (!await _auth.IsEmailVerifiedAsync(ct))
                 return new LoginResult(LoginStatus.EmailNotVerified, Context: context);
@@ -153,6 +187,11 @@ public sealed class AccountService
             if (local is null || device is null || !await _hello.HasKeyAsync(local.KeyName))
             {
                 _devices.Remove(fb.Uid);
+
+                // Perfil sin copia de recuperación: un registro que quedó a medias → se retoma
+                if (await _db.GetAsync(FirestorePaths.Recuperacion(fb.Uid), ct) is null)
+                    return new LoginResult(LoginStatus.RegistrationIncomplete, Context: context);
+
                 return new LoginResult(LoginStatus.DeviceNotRegistered, Context: context);
             }
 
@@ -179,6 +218,8 @@ public sealed class AccountService
                 CryptographicOperations.ZeroMemory(secret);
             }
 
+            progress?.Report(LoginStage.FingerprintAccepted); // la huella abrió la llave privada
+
             try
             {
                 return await FinishUnlockAsync(context, user, keys, ct);
@@ -201,8 +242,10 @@ public sealed class AccountService
     /// Inicio de sesión con contraseña + código de recuperación (sin huella): abre la llave
     /// con el código y vuelve a registrar este equipo con Windows Hello.
     /// </summary>
+    /// <param name="progress">Avisa contraseña aceptada, código aceptado y cada una de las dos huellas.</param>
     public async Task<LoginResult> LoginWithRecoveryCodeAsync(
-        string email, string password, string recoveryCode, CancellationToken ct = default)
+        string email, string password, string recoveryCode, IProgress<RecoveryStage>? progress = null,
+        CancellationToken ct = default)
     {
         email = email.Trim();
         var master = await MasterKeyDerivation.DeriveAsync(password, email, ct: ct);
@@ -210,15 +253,17 @@ public sealed class AccountService
         try
         {
             await _auth.SignInAsync(email, master.AuthKey, ct);
+            progress?.Report(RecoveryStage.PasswordAccepted);
 
             if (!await _auth.IsEmailVerifiedAsync(ct))
                 return new LoginResult(LoginStatus.EmailNotVerified, Context: context);
 
             var fb = _auth.RequireSession();
-            if (await _db.GetAsync(FirestorePaths.Usuario(fb.Uid), ct) is null)
+            if (await _db.GetAsync(FirestorePaths.Usuario(fb.Uid), ct) is null
+                || await _db.GetAsync(FirestorePaths.Recuperacion(fb.Uid), ct) is null)
                 return new LoginResult(LoginStatus.RegistrationIncomplete, Context: context);
 
-            return await RecoverOnThisDeviceAsync(context, recoveryCode, ct);
+            return await RecoverOnThisDeviceAsync(context, recoveryCode, progress, ct);
         }
         catch
         {
@@ -230,7 +275,8 @@ public sealed class AccountService
 
     /// <summary>Equipo nuevo o revocado: abre la llave con el código de recuperación y registra este equipo.</summary>
     public async Task<LoginResult> RecoverOnThisDeviceAsync(
-        AccountContext context, string recoveryCode, CancellationToken ct = default)
+        AccountContext context, string recoveryCode, IProgress<RecoveryStage>? progress = null,
+        CancellationToken ct = default)
     {
         var fb = _auth.RequireSession();
         var user = await _db.GetAsync(FirestorePaths.Usuario(fb.Uid), ct)
@@ -266,12 +312,22 @@ public sealed class AccountService
             CryptographicOperations.ZeroMemory(codeBytes);
         }
 
+        progress?.Report(RecoveryStage.CodeAccepted);
+
         try
         {
             if (!await _hello.IsAvailableAsync())
                 throw new AccountException("Configura Windows Hello en este equipo para poder registrarlo.");
 
-            await RegisterThisDeviceAsync(context, fb.Uid, keys, ct);
+            // Las dos huellas del registro del equipo se avisan como pasos de la recuperación
+            var deviceProgress = progress is null ? null : new InlineProgress<RegistrationStage>(stage =>
+            {
+                if (stage == RegistrationStage.FirstFingerprint) progress.Report(RecoveryStage.FirstFingerprint);
+                else if (stage == RegistrationStage.SecondFingerprint) progress.Report(RecoveryStage.SecondFingerprint);
+            });
+
+            await RegisterThisDeviceAsync(context, fb.Uid, keys, deviceProgress, ct);
+            progress?.Report(RecoveryStage.DeviceRegistered);
             return await FinishUnlockAsync(context, user, keys, ct);
         }
         catch
@@ -314,11 +370,50 @@ public sealed class AccountService
         return new LoginResult(LoginStatus.Unlocked, Session: session);
     }
 
-    private async Task RegisterThisDeviceAsync(AccountContext context, string uid, UserKeyPair keys, CancellationToken ct)
+    /// <summary>Lo necesario para guardar el registro de un equipo (aún sin escribir en Firestore).</summary>
+    private sealed record PreparedDevice(string DocumentPath, Dictionary<string, object?> Fields, LocalDevice Local);
+
+    /// <summary>
+    /// Crea la llave de Windows Hello (huella 1), firma un reto nuevo (huella 2) y cifra la llave
+    /// privada para este equipo. No escribe nada: quien llama lo guarda (solo o en un commit).
+    /// </summary>
+    private async Task<PreparedDevice> PrepareDeviceAsync(
+        AccountContext context, string uid, UserKeyPair keys, IProgress<RegistrationStage>? progress, CancellationToken ct)
     {
         string deviceId = Guid.NewGuid().ToString("N");
         string keyName = $"YesOrYesVault_{uid}";
 
+        progress?.Report(RegistrationStage.FirstFingerprint);
+        await _hello.CreateKeyAsync(keyName, ct);                                // huella #1: crear la llave en el TPM
+        byte[] challenge = RandomNumberGenerator.GetBytes(32);
+        progress?.Report(RegistrationStage.SecondFingerprint);
+        byte[] secret = await _hello.DeriveSecretAsync(keyName, challenge, ct);   // huella #2: firmar el reto
+        try
+        {
+            var blob = PrivateKeyProtector.Protect(
+                keys, context.Master.EncryptionKey, secret, PrivateKeyProtector.DeviceContext(uid, deviceId));
+
+            return new PreparedDevice(
+                FirestorePaths.Dispositivo(uid, deviceId),
+                new Dictionary<string, object?>
+                {
+                    ["nombre"] = Environment.MachineName,
+                    ["reto"] = Convert.ToBase64String(challenge),
+                    ["llave_privada"] = EncryptedPayloadMapper.ToMap(blob),
+                    ["fecha_registro"] = DateTimeOffset.UtcNow
+                },
+                new LocalDevice(deviceId, keyName));
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(secret);
+        }
+    }
+
+    /// <summary>Registra este equipo en una cuenta que ya existe (recuperación o equipo nuevo).</summary>
+    private async Task RegisterThisDeviceAsync(
+        AccountContext context, string uid, UserKeyPair keys, IProgress<RegistrationStage>? progress, CancellationToken ct)
+    {
         // Si este equipo ya tenía un registro anterior, se elimina: su llave de Windows Hello
         // se va a reemplazar y esa copia cifrada quedaría inservible.
         var previous = _devices.Get(uid);
@@ -334,27 +429,43 @@ public sealed class AccountService
             }
         }
 
-        await _hello.CreateKeyAsync(keyName, ct);                                // huella #1: crear la llave en el TPM
-        byte[] challenge = RandomNumberGenerator.GetBytes(32);
-        byte[] secret = await _hello.DeriveSecretAsync(keyName, challenge, ct);   // huella #2: firmar el reto
+        var device = await PrepareDeviceAsync(context, uid, keys, progress, ct);
+        await _db.CreateAsync(device.DocumentPath, device.Fields, ct);
+        _devices.Save(uid, device.Local);
+    }
+
+    /// <summary>Registro completo = perfil y copia de recuperación (se guardan juntos).</summary>
+    private async Task<bool> IsRegistrationCompleteAsync(string uid, CancellationToken ct) =>
+        await _db.GetAsync(FirestorePaths.Usuario(uid), ct) is not null
+        && await _db.GetAsync(FirestorePaths.Recuperacion(uid), ct) is not null;
+
+    /// <summary>
+    /// El correo ya tiene cuenta en Firebase. Si la contraseña es la misma (el inicio de sesión
+    /// funciona) y el registro no se terminó, se retoma; si no, se pide iniciar sesión.
+    /// </summary>
+    private async Task ResumeExistingRegistrationAsync(string email, MasterKeys master, CancellationToken ct)
+    {
         try
         {
-            var blob = PrivateKeyProtector.Protect(
-                keys, context.Master.EncryptionKey, secret, PrivateKeyProtector.DeviceContext(uid, deviceId));
-
-            await _db.CreateAsync(FirestorePaths.Dispositivo(uid, deviceId), new Dictionary<string, object?>
-            {
-                ["nombre"] = Environment.MachineName,
-                ["reto"] = Convert.ToBase64String(challenge),
-                ["llave_privada"] = EncryptedPayloadMapper.ToMap(blob),
-                ["fecha_registro"] = DateTimeOffset.UtcNow
-            }, ct);
-
-            _devices.Save(uid, new LocalDevice(deviceId, keyName));
+            await _auth.SignInAsync(email, master.AuthKey, ct);
         }
-        finally
+        catch (FirebaseAuthException e) when (e.Code is "INVALID_LOGIN_CREDENTIALS" or "INVALID_PASSWORD")
         {
-            CryptographicOperations.ZeroMemory(secret);
+            throw new AccountException("Ya existe una cuenta con ese correo. Si es tuya, inicia sesión con tu contraseña maestra.");
+        }
+
+        // Sin verificar, el registro no puede estar completo (y las reglas no dejan leer el perfil):
+        // se manda un enlace nuevo, porque el anterior pudo caducar, y se sigue en el paso 2.
+        if (!await _auth.IsEmailVerifiedAsync(ct))
+        {
+            await _auth.SendEmailVerificationAsync(ct);
+            return;
+        }
+
+        if (await IsRegistrationCompleteAsync(_auth.RequireSession().Uid, ct))
+        {
+            _auth.SignOut();
+            throw new AccountException("Esa cuenta ya está registrada. Inicia sesión normalmente.");
         }
     }
 
@@ -371,4 +482,55 @@ public sealed class AccountService
             ["fecha_creacion"] = DateTimeOffset.UtcNow
         }, ct);
     }
+}
+
+/// <summary>Pasos del inicio de sesión que se le avisan a la pantalla.</summary>
+public enum LoginStage
+{
+    /// <summary>La contraseña maestra es correcta (Firebase aceptó la AuthKey derivada).</summary>
+    PasswordAccepted,
+
+    /// <summary>La huella firmó el reto y con eso se abrió la llave privada de este equipo.</summary>
+    FingerprintAccepted
+}
+
+/// <summary>Pasos del final del registro que se le avisan a la pantalla.</summary>
+public enum RegistrationStage
+{
+    /// <summary>El correo ya está verificado: empieza el registro del equipo.</summary>
+    EmailVerified,
+
+    /// <summary>Windows va a pedir la huella para crear la llave en el chip (TPM).</summary>
+    FirstFingerprint,
+
+    /// <summary>Windows va a pedir la huella otra vez para firmar el reto.</summary>
+    SecondFingerprint,
+
+    /// <summary>Las dos huellas listas: se guarda la copia de recuperación y la bóveda personal.</summary>
+    Finishing
+}
+
+/// <summary>Pasos de la entrada con código de recuperación que se le avisan a la pantalla.</summary>
+public enum RecoveryStage
+{
+    /// <summary>La contraseña maestra es correcta.</summary>
+    PasswordAccepted,
+
+    /// <summary>El código abrió la copia de recuperación de la llave privada.</summary>
+    CodeAccepted,
+
+    /// <summary>Windows va a pedir la huella para crear la llave de este equipo.</summary>
+    FirstFingerprint,
+
+    /// <summary>Windows va a pedir la huella otra vez para firmar el reto.</summary>
+    SecondFingerprint,
+
+    /// <summary>Este equipo quedó registrado de nuevo.</summary>
+    DeviceRegistered
+}
+
+/// <summary>IProgress que llama directo al callback (sin cambiar de hilo); para traducir pasos entre enums.</summary>
+internal sealed class InlineProgress<T>(Action<T> report) : IProgress<T>
+{
+    public void Report(T value) => report(value);
 }

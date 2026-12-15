@@ -1,18 +1,47 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:shared="using:YesOrYesVault.Desktop.Shared"
+             xmlns:controls="using:YesOrYesVault.Desktop.Shared.Controls"
              x:Class="YesOrYesVault.Desktop.Shared.Controls.StatusPanel"
              x:DataType="shared:ViewModelBase">
 
     <!--
-        Barra de progreso + mensaje informativo + mensaje de error.
+        Avisos de la pantalla: franja verde azulada (información) o roja (error), con ícono y ✕.
+        Mientras hay una operación en curso se ve la barra de progreso y no se puede cerrar.
         Toma el DataContext de la pantalla que lo contiene (cualquier ViewModelBase).
     -->
     <StackPanel Spacing="8">
-        <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" />
-        <TextBlock Classes="info" Text="{Binding InfoMessage}"
-                   IsVisible="{Binding InfoMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-        <TextBlock Classes="error" Text="{Binding ErrorMessage}"
-                   IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" Height="3" MinHeight="3" />
+
+        <Border Classes="banner info"
+                IsVisible="{Binding InfoMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+                <controls:StrokeIcon Data="{x:Static controls:Icons.CheckCircle}" Width="18" Height="18"
+                                     VerticalAlignment="Top" Margin="0,1,10,0" TextElement.Foreground="#4FB3AC"
+                                     IsVisible="{Binding !IsBusy}" />
+                <TextBlock Grid.Column="1" Text="{Binding InfoMessage}" TextWrapping="Wrap" FontSize="13"
+                           LineHeight="19" Foreground="#CDEDEA" VerticalAlignment="Center" />
+                <Button Grid.Column="2" Classes="field-icon" Width="26" Height="26" Margin="8,-2,0,-2"
+                        VerticalAlignment="Top" ToolTip.Tip="Cerrar aviso" IsVisible="{Binding !IsBusy}"
+                        Command="{Binding DismissMessagesCommand}">
+                    <controls:StrokeIcon Data="{x:Static controls:Icons.Close}" Width="12" Height="12" />
+                </Button>
+            </Grid>
+        </Border>
+
+        <Border Classes="banner error"
+                IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+                <controls:StrokeIcon Data="{x:Static controls:Icons.AlertCircle}" Width="18" Height="18"
+                                     VerticalAlignment="Top" Margin="0,1,10,0" TextElement.Foreground="#F0898D" />
+                <TextBlock Grid.Column="1" Text="{Binding ErrorMessage}" TextWrapping="Wrap" FontSize="13"
+                           LineHeight="19" Foreground="#F6CED0" VerticalAlignment="Center" />
+                <Button Grid.Column="2" Classes="field-icon" Width="26" Height="26" Margin="8,-2,0,-2"
+                        VerticalAlignment="Top" ToolTip.Tip="Cerrar aviso"
+                        Command="{Binding DismissMessagesCommand}">
+                    <controls:StrokeIcon Data="{x:Static controls:Icons.Close}" Width="12" Height="12" />
+                </Button>
+            </Grid>
+        </Border>
     </StackPanel>
 </UserControl>

@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using YesOrYesVault.Infrastructure.Account;
 using YesOrYesVault.Infrastructure.Firebase;
 using YesOrYesVault.Infrastructure.Firestore;
@@ -21,6 +22,14 @@ public abstract partial class ViewModelBase : ObservableObject
 
     [ObservableProperty]
     public partial string? InfoMessage { get; set; }
+
+    /// <summary>Cierra los avisos (botón ✕ del <c>StatusPanel</c>).</summary>
+    [RelayCommand]
+    private void DismissMessages()
+    {
+        InfoMessage = null;
+        ErrorMessage = null;
+    }
 
     /// <summary>
     /// Ejecuta una acción con la barra de progreso activa. Cualquier excepción se convierte

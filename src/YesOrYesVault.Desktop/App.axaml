@@ -33,5 +33,6 @@
         </FluentTheme>
 
         <StyleInclude Source="avares://YesOrYesVault.Desktop/Shared/Styles/AppStyles.axaml" />
+        <StyleInclude Source="avares://YesOrYesVault.Desktop/Shared/Styles/Components.axaml" />
     </Application.Styles>
 </Application>

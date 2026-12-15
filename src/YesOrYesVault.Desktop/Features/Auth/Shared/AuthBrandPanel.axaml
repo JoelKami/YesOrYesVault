@@ -1,0 +1,60 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:YesOrYesVault.Desktop.Features.Auth.Shared"
+             xmlns:controls="using:YesOrYesVault.Desktop.Shared.Controls"
+             x:Class="YesOrYesVault.Desktop.Features.Auth.Shared.AuthBrandPanel">
+
+    <Border Background="#100D16" BorderBrush="#2E2840" BorderThickness="0,0,1,0" Padding="40,48">
+        <DockPanel>
+            <TextBlock DockPanel.Dock="Bottom" Text="Cifrado de extremo a extremo" FontSize="12" Foreground="#6E6780" />
+
+            <StackPanel Spacing="28">
+                <Image Source="/Assets/YesOrYesVault.png" Width="76" Height="76" HorizontalAlignment="Left" />
+
+                <StackPanel Spacing="10">
+                    <TextBlock Text="YesOrYesVault" FontSize="26" FontWeight="Bold" Foreground="#F5F2FA" />
+                    <TextBlock FontSize="15" LineHeight="22" Foreground="#A39BB5" TextWrapping="Wrap"><Run Text="Contraseña maestra + huella." /><LineBreak /><Run Text="Las dos tienen que decir " /><Run Text="yes" Foreground="#D65A8B" FontWeight="SemiBold" /><Run Text="." /></TextBlock>
+                </StackPanel>
+
+                <StackPanel Spacing="10">
+                    <!-- Factor 1: contraseña maestra -->
+                    <Border Classes="factor"
+                            Classes.accepted="{Binding PasswordAccepted, RelativeSource={RelativeSource AncestorType=local:AuthBrandPanel}}">
+                        <Panel>
+                            <Grid Classes="factor-content" ColumnDefinitions="Auto,*"
+                                  Classes.accepted="{Binding PasswordAccepted, RelativeSource={RelativeSource AncestorType=local:AuthBrandPanel}}">
+                                <controls:StrokeIcon Data="{x:Static controls:Icons.Lock}" Width="18" Height="18"
+                                                     Margin="0,0,12,0" TextElement.Foreground="#D65A8B" />
+                                <StackPanel Grid.Column="1" Spacing="2">
+                                    <TextBlock Text="Contraseña maestra" FontSize="13" FontWeight="SemiBold" />
+                                    <TextBlock Text="Nunca sale de este equipo" FontSize="12" Foreground="#8E86A0" />
+                                </StackPanel>
+                            </Grid>
+                            <TextBlock Classes="yes"
+                                       Classes.accepted="{Binding PasswordAccepted, RelativeSource={RelativeSource AncestorType=local:AuthBrandPanel}}" />
+                        </Panel>
+                    </Border>
+
+                    <!-- Factor 2: huella -->
+                    <Border Classes="factor"
+                            Classes.waiting="{Binding WaitingFingerprint, RelativeSource={RelativeSource AncestorType=local:AuthBrandPanel}}"
+                            Classes.accepted="{Binding FingerprintAccepted, RelativeSource={RelativeSource AncestorType=local:AuthBrandPanel}}">
+                        <Panel>
+                            <Grid Classes="factor-content" ColumnDefinitions="Auto,*"
+                                  Classes.accepted="{Binding FingerprintAccepted, RelativeSource={RelativeSource AncestorType=local:AuthBrandPanel}}">
+                                <controls:StrokeIcon Data="{x:Static controls:Icons.Fingerprint}" Width="18" Height="18"
+                                                     Margin="0,0,12,0" TextElement.Foreground="#4FB3AC" />
+                                <StackPanel Grid.Column="1" Spacing="2">
+                                    <TextBlock Text="Huella con Windows Hello" FontSize="13" FontWeight="SemiBold" />
+                                    <TextBlock Text="La llave queda en el chip del equipo" FontSize="12" Foreground="#8E86A0" />
+                                </StackPanel>
+                            </Grid>
+                            <TextBlock Classes="yes"
+                                       Classes.accepted="{Binding FingerprintAccepted, RelativeSource={RelativeSource AncestorType=local:AuthBrandPanel}}" />
+                        </Panel>
+                    </Border>
+                </StackPanel>
+            </StackPanel>
+        </DockPanel>
+    </Border>
+</UserControl>
