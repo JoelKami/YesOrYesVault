@@ -18,7 +18,10 @@ public sealed class DialogService
     public void Attach(Window owner) => _owner = owner;
 
     /// <summary>Muestra el diálogo y termina cuando se cierra (botón, Esc o <see cref="CloseCurrent"/>).</summary>
-    public async Task ShowAsync(ViewModelBase content, string title, double width = 540)
+    /// <param name="edgeToEdge">
+    /// true = sin margen interno: la vista dibuja sus propios bordes (p. ej. paneles laterales o pie fijo).
+    /// </param>
+    public async Task ShowAsync(ViewModelBase content, string title, double width = 540, bool edgeToEdge = false)
     {
         if (_owner is null) return;
 
@@ -31,11 +34,13 @@ public sealed class DialogService
             CanResize = false,
             ShowInTaskbar = false,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Content = new Border
-            {
-                Padding = new Thickness(26, 20, 26, 22),
-                Child = new ContentControl { Content = content }
-            }
+            Content = edgeToEdge
+                ? new ContentControl { Content = content }
+                : new Border
+                {
+                    Padding = new Thickness(26, 20, 26, 22),
+                    Child = new ContentControl { Content = content }
+                }
         };
 
         window.Opened += (_, _) => WindowsTitleBar.Apply(window);

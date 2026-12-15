@@ -137,9 +137,16 @@ public partial class VaultItemsViewModel : ViewModelBase, IDisposable
                 _dialogs.CloseCurrent();
                 InfoMessage = "Credencial eliminada.";
             },
-            onClosed: _dialogs.CloseCurrent);
+            onClosed: _dialogs.CloseCurrent,
+            onCategoryCreated: category =>
+            {
+                _categories.Add(category);
+                RebuildFilters(); // el chip nuevo aparece también en la tabla
+            }
+        );
 
-        return _dialogs.ShowAsync(editor, existing is null ? "Nueva credencial" : existing.Data.Title);
+        return _dialogs.ShowAsync(editor, existing is null ? "Nueva credencial" : existing.Data.Title,
+        width: existing is null ? 600 : 880, edgeToEdge: true);
     }
 
     private Task OpenRowAsync(CredentialRow row) => ShowEditorAsync(row.Credential);
