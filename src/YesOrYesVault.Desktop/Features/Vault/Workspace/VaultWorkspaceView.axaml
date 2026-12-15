@@ -7,6 +7,37 @@
              x:Class="YesOrYesVault.Desktop.Features.Vault.Workspace.VaultWorkspaceView"
              x:DataType="vm:VaultWorkspaceViewModel">
 
+    <UserControl.Styles>
+        <!-- Indicadores de scroll de la barra lateral: franja con degradado + chevrón -->
+        <Style Selector="Border.scroll-hint">
+            <Setter Property="Height" Value="34" />
+            <Setter Property="ZIndex" Value="1" />
+        </Style>
+        <Style Selector="Button.scroll-arrow">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Padding" Value="14,4" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.scroll-arrow /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.scroll-arrow:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource RowHoverBrush}" />
+        </Style>
+        <Style Selector="Button.scroll-arrow Path">
+            <Setter Property="Stroke" Value="{StaticResource MutedTextBrush}" />
+            <Setter Property="StrokeThickness" Value="2" />
+            <Setter Property="StrokeLineCap" Value="Round" />
+            <Setter Property="StrokeJoin" Value="Round" />
+        </Style>
+        <Style Selector="Button.scroll-arrow:pointerover Path">
+            <Setter Property="Stroke" Value="{StaticResource AccentBrush}" />
+        </Style>
+    </UserControl.Styles>
+
     <Grid ColumnDefinitions="250,*">
 
         <!-- Barra lateral -->
@@ -18,7 +49,30 @@
                     <TextBlock Classes="section" Text="ORGANIZACIÓN" />
 
                     <ComboBox ItemsSource="{Binding Organizations}" SelectedItem="{Binding SelectedOrganization}"
-                              HorizontalAlignment="Stretch" IsVisible="{Binding !HasNoOrganizations}">
+                              HorizontalAlignment="Stretch" IsVisible="{Binding !HasNoOrganizations}"
+                              CornerRadius="10" Padding="12,8" BorderThickness="1">
+                        <!-- Colores de la paleta en lugar del borde gris claro de Fluent (todos los estados) -->
+                        <ComboBox.Resources>
+                            <SolidColorBrush x:Key="ComboBoxBackground" Color="#1E1A28" />
+                            <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#262033" />
+                            <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="#262033" />
+                            <SolidColorBrush x:Key="ComboBoxBackgroundFocused" Color="#1E1A28" />
+                            <SolidColorBrush x:Key="ComboBoxBackgroundUnfocused" Color="#1E1A28" />
+                            <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#2E2840" />
+                            <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#80D65A8B" />
+                            <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="#D65A8B" />
+                            <SolidColorBrush x:Key="ComboBoxBorderBrushFocused" Color="#D65A8B" />
+                            <SolidColorBrush x:Key="ComboBoxBorderBrushUnfocused" Color="#2E2840" />
+                            <SolidColorBrush x:Key="ComboBoxDropDownGlyphForeground" Color="#8E86A0" />
+                            <SolidColorBrush x:Key="ComboBoxDropDownGlyphForegroundFocused" Color="#D65A8B" />
+                            <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#1E1A28" />
+                            <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#2E2840" />
+                            <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver" Color="#262033" />
+                            <SolidColorBrush x:Key="ComboBoxItemBackgroundPressed" Color="#2E2840" />
+                            <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="#3A2F4F" />
+                            <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="#45385E" />
+                            <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPressed" Color="#45385E" />
+                        </ComboBox.Resources>
                         <ComboBox.ItemTemplate>
                             <DataTemplate x:DataType="org:OrgSummary">
                                 <StackPanel>
@@ -45,53 +99,82 @@
                             Command="{Binding SignOutCommand}" />
                 </StackPanel>
 
-                <!-- Arriba: bóvedas (con scroll para no encimarse con el selector de organización) -->
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,0,0,12">
-                    <StackPanel Spacing="2">
-                        <TextBlock Classes="title" FontSize="18" Text="YesOrYesVault" Margin="8,0,0,16" />
+                <!-- Arriba: bóvedas. Con scroll (sin barra visible) para no encimarse con el selector de
+                     organización; si hay más contenido arriba o abajo aparece un chevrón para desplazarse. -->
+                <Grid Margin="0,0,0,12">
+                    <ScrollViewer x:Name="SidebarScroll" VerticalScrollBarVisibility="Hidden">
+                        <StackPanel Spacing="2">
+                            <TextBlock Classes="title" FontSize="18" Text="YesOrYesVault" Margin="8,0,0,16" />
 
-                        <TextBlock Classes="section" Text="PERSONAL" />
-                        <Button Classes="nav" Content="Mi bóveda" Command="{Binding OpenPersonalCommand}" />
+                            <TextBlock Classes="section" Text="PERSONAL" />
+                            <Button Classes="nav" Content="Mi bóveda" Command="{Binding OpenPersonalCommand}" />
 
-                        <StackPanel IsVisible="{Binding HasOrganization}" Spacing="2">
-                            <Grid ColumnDefinitions="*,Auto" Margin="0,20,0,0">
-                                <TextBlock Classes="section" Text="COMPARTIDAS" VerticalAlignment="Center" />
-                                <Button Grid.Column="1" Classes="link" Content="⟳" ToolTip.Tip="Actualizar"
-                                        Command="{Binding RefreshSharedVaultsCommand}" Padding="6,0" />
-                            </Grid>
+                            <StackPanel IsVisible="{Binding HasOrganization}" Spacing="2">
+                                <Grid ColumnDefinitions="*,Auto" Margin="0,20,0,0">
+                                    <TextBlock Classes="section" Text="COMPARTIDAS" VerticalAlignment="Center" />
+                                    <Button Grid.Column="1" Classes="link" Content="⟳" ToolTip.Tip="Actualizar"
+                                            Command="{Binding RefreshSharedVaultsCommand}" Padding="6,0" />
+                                </Grid>
 
-                            <ListBox Classes="sidebar" ItemsSource="{Binding SharedVaults}"
-                                     SelectedItem="{Binding SelectedSharedVault}">
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate x:DataType="vault:SharedVaultSummary">
-                                        <Grid ColumnDefinitions="*,Auto">
-                                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Grid.Column="1" Classes="hint" Text="{Binding MemberCount, StringFormat='👤{0}'}"
-                                                       ToolTip.Tip="Miembros" Margin="6,0,0,0" />
-                                        </Grid>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>
+                                <ListBox Classes="sidebar" ItemsSource="{Binding SharedVaults}"
+                                         SelectedItem="{Binding SelectedSharedVault}">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate x:DataType="vault:SharedVaultSummary">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Grid.Column="1" Classes="hint" Text="{Binding MemberCount, StringFormat='👤{0}'}"
+                                                           ToolTip.Tip="Miembros" Margin="6,0,0,0" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
 
-                            <TextBlock Classes="hint" Text="Aún no hay bóvedas compartidas." Margin="12,0,0,0"
-                                       IsVisible="{Binding HasNoSharedVaults}" />
+                                <TextBlock Classes="hint" Text="Aún no hay bóvedas compartidas." Margin="12,0,0,0"
+                                           IsVisible="{Binding HasNoSharedVaults}" />
 
-                            <TextBlock Classes="info" FontSize="12" Text="{Binding PendingAccessText}" Margin="12,4,0,0"
-                                       IsVisible="{Binding HasPendingAccess}"
-                                       ToolTip.Tip="Un administrador con acceso debe abrir la app para concederlo." />
+                                <TextBlock Classes="info" FontSize="12" Text="{Binding PendingAccessText}" Margin="12,4,0,0"
+                                           IsVisible="{Binding HasPendingAccess}"
+                                           ToolTip.Tip="Un administrador con acceso debe abrir la app para concederlo." />
 
-                            <Button Classes="nav" Content="+  Nueva bóveda" Command="{Binding NewSharedVaultCommand}"
-                                    IsVisible="{Binding IsOrgAdmin}" />
+                                <Button Classes="nav" Content="+  Nueva bóveda" Command="{Binding NewSharedVaultCommand}"
+                                        IsVisible="{Binding IsOrgAdmin}" />
 
-                            <StackPanel IsVisible="{Binding IsOrgAdmin}" Margin="0,20,0,0" Spacing="2">
-                                <TextBlock Classes="section" Text="ADMINISTRACIÓN" />
-                                <Button Classes="nav" Content="Miembros" Command="{Binding ShowOrganizationMembersCommand}" />
-                                <Button Classes="nav" Content="Invitaciones" Command="{Binding ShowInvitationsCommand}" />
-                                <Button Classes="nav" Content="Ajustes" Command="{Binding ShowOrganizationSettingsCommand}" />
+                                <StackPanel IsVisible="{Binding IsOrgAdmin}" Margin="0,20,0,0" Spacing="2">
+                                    <TextBlock Classes="section" Text="ADMINISTRACIÓN" />
+                                    <Button Classes="nav" Content="Miembros" Command="{Binding ShowOrganizationMembersCommand}" />
+                                    <Button Classes="nav" Content="Invitaciones" Command="{Binding ShowInvitationsCommand}" />
+                                    <Button Classes="nav" Content="Ajustes" Command="{Binding ShowOrganizationSettingsCommand}" />
+                                </StackPanel>
                             </StackPanel>
                         </StackPanel>
-                    </StackPanel>
-                </ScrollViewer>
+                    </ScrollViewer>
+
+                    <Border x:Name="ScrollUpHint" Classes="scroll-hint" VerticalAlignment="Top" IsVisible="False">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                                <GradientStop Offset="0" Color="#FF100D16" />
+                                <GradientStop Offset="1" Color="#00100D16" />
+                            </LinearGradientBrush>
+                        </Border.Background>
+                        <Button Classes="scroll-arrow" VerticalAlignment="Top" ToolTip.Tip="Subir"
+                                Click="OnScrollUpClick">
+                            <Path Data="M0,6 L6,0 L12,6" Width="12" Height="6" />
+                        </Button>
+                    </Border>
+
+                    <Border x:Name="ScrollDownHint" Classes="scroll-hint" VerticalAlignment="Bottom" IsVisible="False">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                                <GradientStop Offset="0" Color="#00100D16" />
+                                <GradientStop Offset="1" Color="#FF100D16" />
+                            </LinearGradientBrush>
+                        </Border.Background>
+                        <Button Classes="scroll-arrow" VerticalAlignment="Bottom" ToolTip.Tip="Bajar"
+                                Click="OnScrollDownClick">
+                            <Path Data="M0,0 L6,6 L12,0" Width="12" Height="6" />
+                        </Button>
+                    </Border>
+                </Grid>
             </DockPanel>
         </Border>
 
