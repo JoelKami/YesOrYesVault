@@ -26,9 +26,8 @@
             <StackPanel Width="380" Margin="0,48" Spacing="16" HorizontalAlignment="Center">
 
                 <StackPanel Spacing="6">
-                    <TextBlock Text="Entrar con código" FontSize="26" FontWeight="Bold" Foreground="#F5F2FA" />
-                    <TextBlock FontSize="14" LineHeight="21" Foreground="#A39BB5" TextWrapping="Wrap"
-                               Text="Para cuando la huella de este equipo ya no funciona (Windows reinstalado, Windows Hello reconfigurado…). Al entrar, este equipo se registra de nuevo." />
+                    <TextBlock Text="{Binding Title}" FontSize="26" FontWeight="Bold" Foreground="#F5F2FA" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Subtitle}" FontSize="14" LineHeight="21" Foreground="#A39BB5" TextWrapping="Wrap" />
                 </StackPanel>
 
                 <controls:StatusPanel />
@@ -37,10 +36,10 @@
                     <StackPanel Spacing="6">
                         <TextBlock Classes="field-label" Text="Correo" />
                         <TextBox Classes="field" PlaceholderText="nombre@correo.com" Text="{Binding Email}"
-                                 IsEnabled="{Binding !IsBusy}" />
+                                 IsEnabled="{Binding !IsBusy}" IsReadOnly="{Binding IsNewDevice}" />
                     </StackPanel>
 
-                    <StackPanel Spacing="6">
+                    <StackPanel Spacing="6" IsVisible="{Binding AsksForPassword}">
                         <TextBlock Classes="field-label" Text="Contraseña maestra" />
                         <TextBox Classes="field" PasswordChar="•" RevealPassword="{Binding IsPasswordVisible}"
                                  Text="{Binding Password}" IsEnabled="{Binding !IsBusy}">
@@ -73,8 +72,8 @@
                     </Button>
 
                     <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center" Margin="0,6,0,0">
-                        <TextBlock Text="¿La huella sí funciona?" FontSize="13" Foreground="#8E86A0" VerticalAlignment="Center" />
-                        <Button Classes="tertiary" Content="Iniciar sesión normal" Command="{Binding BackCommand}"
+                        <TextBlock Text="{Binding BackQuestion}" FontSize="13" Foreground="#8E86A0" VerticalAlignment="Center" />
+                        <Button Classes="tertiary" Content="{Binding BackText}" Command="{Binding BackCommand}"
                                 IsEnabled="{Binding !IsBusy}" />
                     </StackPanel>
                 </StackPanel>
