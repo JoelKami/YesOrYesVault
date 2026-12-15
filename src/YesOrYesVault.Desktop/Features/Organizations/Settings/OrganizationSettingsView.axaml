@@ -1,0 +1,57 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:YesOrYesVault.Desktop.Features.Organizations.Settings"
+             xmlns:controls="using:YesOrYesVault.Desktop.Shared.Controls"
+             x:Class="YesOrYesVault.Desktop.Features.Organizations.Settings.OrganizationSettingsView"
+             x:DataType="vm:OrganizationSettingsViewModel">
+
+    <Grid RowDefinitions="*,Auto" Margin="24,20,24,24">
+
+        <ScrollViewer>
+            <StackPanel Spacing="16" MaxWidth="900" HorizontalAlignment="Left">
+
+                <TextBlock Classes="title">
+                    <Run Text="Ajustes de " />
+                    <Run Text="{Binding OrgName}" />
+                </TextBlock>
+
+                <!-- Nombre -->
+                <Border Classes="panel">
+                    <StackPanel Spacing="8">
+                        <TextBlock Classes="label" Text="Nombre de la organización" />
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBox Text="{Binding EditableName}" MaxLength="80" IsEnabled="{Binding !IsBusy}" />
+                            <Button Grid.Column="1" Classes="accent" Content="Guardar" Margin="8,0,0,0"
+                                    Command="{Binding SaveNameCommand}" />
+                        </Grid>
+                        <TextBlock Classes="hint" Text="El nombre de la organización lo ven sus miembros y quien recibe una invitación." />
+                    </StackPanel>
+                </Border>
+
+                <!-- Zona de peligro: solo quien creó la organización -->
+                <Border IsVisible="{Binding CanDelete}" Background="{StaticResource CardBackgroundBrush}"
+                        BorderBrush="{StaticResource DangerBrush}" BorderThickness="1" CornerRadius="10" Padding="16">
+                    <StackPanel Spacing="8">
+                        <TextBlock FontWeight="SemiBold" Foreground="{StaticResource DangerBrush}" Text="Eliminar organización" />
+                        <TextBlock Classes="subtitle"
+                                   Text="Se borran todas sus bóvedas compartidas (con sus credenciales), sus invitaciones y la membresía de todos sus miembros. No se puede deshacer. Las bóvedas personales de cada quien no se tocan." />
+                        <TextBlock Classes="label">
+                            <Run Text="Para confirmar, se escribe el nombre de la organización: " />
+                            <Run Text="{Binding OrgName}" FontWeight="SemiBold" />
+                        </TextBlock>
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBox Text="{Binding DeleteConfirmation}" IsEnabled="{Binding !IsBusy}" />
+                            <Button Grid.Column="1" Classes="danger" Content="Eliminar definitivamente" Margin="8,0,0,0"
+                                    Command="{Binding DeleteCommand}" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Classes="hint" IsVisible="{Binding !CanDelete}"
+                           Text="Solo quien creó la organización puede eliminarla." />
+            </StackPanel>
+        </ScrollViewer>
+
+        <controls:StatusPanel Grid.Row="1" Margin="0,12,0,0" />
+    </Grid>
+</UserControl>

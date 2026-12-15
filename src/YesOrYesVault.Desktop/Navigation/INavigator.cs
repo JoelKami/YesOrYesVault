@@ -14,7 +14,6 @@ public interface INavigator
     void GoToCompleteRegistration(AccountContext context, string? nombreCompleto);
     void GoToRecoveryCode(VaultSession session, string recoveryCode);
     void GoToNewDevice(AccountContext context);
-    void GoToPendingApproval(string email);
     void GoToHome(VaultSession session);
 
     /// <summary>Navega según el resultado de un inicio de sesión (con huella o con código).</summary>

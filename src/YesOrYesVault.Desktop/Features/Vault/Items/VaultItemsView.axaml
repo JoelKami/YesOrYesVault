@@ -107,17 +107,20 @@
                                             <DockPanel>
                                                 <TextBlock DockPanel.Dock="Right" Classes="copy-icon" Text="⧉" Margin="8,0,0,0"
                                                         IsVisible="{Binding HasUsername}" />
-                                                <TextBlock Text="{Binding Username}" TextTrimming="CharacterEllipsis" />
+                                                 <TextBlock Text="{Binding Username}" TextTrimming="CharacterEllipsis" />
                                             </DockPanel>
                                         </Button>
 
-                                        <!-- Contraseña: nunca se muestra, solo se copia -->
-                                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10"
-                                                    VerticalAlignment="Center">
-                                            <TextBlock Classes="masked" Text="{Binding MaskedPassword}" VerticalAlignment="Center" />
-                                            <Button Classes="copy" Content="Copiar" ToolTip.Tip="Copiar contraseña"
-                                                    Command="{Binding CopyPasswordCommand}" IsVisible="{Binding HasPassword}" />
-                                        </StackPanel>
+                                        <!-- Contraseña: nunca se muestra; clic en la celda = copiar -->
+                                        <Button Grid.Column="2" Classes="cell-copy" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                                ToolTip.Tip="Copiar contraseña" Command="{Binding CopyPasswordCommand}"
+                                                IsVisible="{Binding HasPassword}">
+                                            <DockPanel>
+                                                <TextBlock DockPanel.Dock="Right" Classes="copy-icon" Text="⧉" Margin="8,0,0,0" />
+                                                <TextBlock Classes="masked" Text="{Binding MaskedPassword}" VerticalAlignment="Center"
+                                                        TextTrimming="CharacterEllipsis" />
+                                            </DockPanel>
+                                        </Button>
 
                                         <!-- Última modificación -->
                                         <TextBlock Grid.Column="3" Classes="hint" Text="{Binding LastChanged}"
