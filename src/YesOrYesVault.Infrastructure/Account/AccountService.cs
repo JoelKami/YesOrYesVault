@@ -242,8 +242,10 @@ public sealed class AccountService
     /// Inicio de sesión con contraseña + código de recuperación (sin huella): abre la llave
     /// con el código y vuelve a registrar este equipo con Windows Hello.
     /// </summary>
+    /// <param name="progress">Avisa contraseña aceptada, código aceptado y cada una de las dos huellas.</param>
     public async Task<LoginResult> LoginWithRecoveryCodeAsync(
-        string email, string password, string recoveryCode, CancellationToken ct = default)
+        string email, string password, string recoveryCode, IProgress<RecoveryStage>? progress = null,
+        CancellationToken ct = default)
     {
         email = email.Trim();
         var master = await MasterKeyDerivation.DeriveAsync(password, email, ct: ct);
@@ -251,15 +253,17 @@ public sealed class AccountService
         try
         {
             await _auth.SignInAsync(email, master.AuthKey, ct);
+            progress?.Report(RecoveryStage.PasswordAccepted);
 
             if (!await _auth.IsEmailVerifiedAsync(ct))
                 return new LoginResult(LoginStatus.EmailNotVerified, Context: context);
 
             var fb = _auth.RequireSession();
-            if (await _db.GetAsync(FirestorePaths.Usuario(fb.Uid), ct) is null)
+            if (await _db.GetAsync(FirestorePaths.Usuario(fb.Uid), ct) is null
+                || await _db.GetAsync(FirestorePaths.Recuperacion(fb.Uid), ct) is null)
                 return new LoginResult(LoginStatus.RegistrationIncomplete, Context: context);
 
-            return await RecoverOnThisDeviceAsync(context, recoveryCode, ct);
+            return await RecoverOnThisDeviceAsync(context, recoveryCode, progress, ct);
         }
         catch
         {
@@ -271,7 +275,8 @@ public sealed class AccountService
 
     /// <summary>Equipo nuevo o revocado: abre la llave con el código de recuperación y registra este equipo.</summary>
     public async Task<LoginResult> RecoverOnThisDeviceAsync(
-        AccountContext context, string recoveryCode, CancellationToken ct = default)
+        AccountContext context, string recoveryCode, IProgress<RecoveryStage>? progress = null,
+        CancellationToken ct = default)
     {
         var fb = _auth.RequireSession();
         var user = await _db.GetAsync(FirestorePaths.Usuario(fb.Uid), ct)
@@ -307,12 +312,22 @@ public sealed class AccountService
             CryptographicOperations.ZeroMemory(codeBytes);
         }
 
+        progress?.Report(RecoveryStage.CodeAccepted);
+
         try
         {
             if (!await _hello.IsAvailableAsync())
                 throw new AccountException("Configura Windows Hello en este equipo para poder registrarlo.");
 
-            await RegisterThisDeviceAsync(context, fb.Uid, keys, null, ct);
+            // Las dos huellas del registro del equipo se avisan como pasos de la recuperación
+            var deviceProgress = progress is null ? null : new InlineProgress<RegistrationStage>(stage =>
+            {
+                if (stage == RegistrationStage.FirstFingerprint) progress.Report(RecoveryStage.FirstFingerprint);
+                else if (stage == RegistrationStage.SecondFingerprint) progress.Report(RecoveryStage.SecondFingerprint);
+            });
+
+            await RegisterThisDeviceAsync(context, fb.Uid, keys, deviceProgress, ct);
+            progress?.Report(RecoveryStage.DeviceRegistered);
             return await FinishUnlockAsync(context, user, keys, ct);
         }
         catch
@@ -493,4 +508,29 @@ public enum RegistrationStage
 
     /// <summary>Las dos huellas listas: se guarda la copia de recuperación y la bóveda personal.</summary>
     Finishing
+}
+
+/// <summary>Pasos de la entrada con código de recuperación que se le avisan a la pantalla.</summary>
+public enum RecoveryStage
+{
+    /// <summary>La contraseña maestra es correcta.</summary>
+    PasswordAccepted,
+
+    /// <summary>El código abrió la copia de recuperación de la llave privada.</summary>
+    CodeAccepted,
+
+    /// <summary>Windows va a pedir la huella para crear la llave de este equipo.</summary>
+    FirstFingerprint,
+
+    /// <summary>Windows va a pedir la huella otra vez para firmar el reto.</summary>
+    SecondFingerprint,
+
+    /// <summary>Este equipo quedó registrado de nuevo.</summary>
+    DeviceRegistered
+}
+
+/// <summary>IProgress que llama directo al callback (sin cambiar de hilo); para traducir pasos entre enums.</summary>
+internal sealed class InlineProgress<T>(Action<T> report) : IProgress<T>
+{
+    public void Report(T value) => report(value);
 }
