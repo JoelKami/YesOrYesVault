@@ -31,6 +31,7 @@ public partial class CredentialEditorViewModel : ViewModelBase
     private readonly Action<string> _onDeleted;
     private readonly Action _onClosed;
     private readonly Action<VaultCategory>? _onCategoryCreated;
+    private readonly Action<VaultCredential>? _onUpdated;
     private VaultCredential? _existing;
 
     public CredentialEditorViewModel(
@@ -42,7 +43,8 @@ public partial class CredentialEditorViewModel : ViewModelBase
         Action<VaultCredential> onSaved,
         Action<string> onDeleted,
         Action onClosed,
-        Action<VaultCategory>? onCategoryCreated = null)
+        Action<VaultCategory>? onCategoryCreated = null,
+        Action<VaultCredential>? onUpdated = null)
     {
         _vault = vault;
         _clipboard = clipboard;
@@ -51,6 +53,7 @@ public partial class CredentialEditorViewModel : ViewModelBase
         _onDeleted = onDeleted;
         _onClosed = onClosed;
         _onCategoryCreated = onCategoryCreated;
+        _onUpdated = onUpdated;
 
         Categories = [new CategoryOption(null, "Sin categoría"),
                       .. categories.OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase)
@@ -66,6 +69,8 @@ public partial class CredentialEditorViewModel : ViewModelBase
 
         string? categoryId = existing is not null ? existing.CategoryId : defaultCategoryId;
         SelectedCategory = Categories.FirstOrDefault(c => c.Id == categoryId) ?? Categories[0];
+
+        LoadHistory();
 
         GeneratorLength = PasswordGenerator.DefaultLength;
         UseUppercase = UseLowercase = UseDigits = UseSymbols = AvoidAmbiguous = true;
@@ -272,7 +277,7 @@ public partial class CredentialEditorViewModel : ViewModelBase
     private Task SaveAsync() => RunAsync(async () =>
     {
         var data = new CredentialData(Title.Trim(), Username.Trim(), Password, Url.Trim(), Notes);
-        var saved = await _vault.SaveCredentialAsync(_existing?.Id, SelectedCategory?.Id, data);
+        var saved = await _vault.SaveCredentialAsync(_existing?.Id, SelectedCategory?.Id, data, previous: _existing);
 
         _existing = saved;
         OnPropertyChanged(nameof(IsNew));
@@ -280,6 +285,7 @@ public partial class CredentialEditorViewModel : ViewModelBase
         OnPropertyChanged(nameof(LastUpdated));
         OnPropertyChanged(nameof(LastUpdatedShort));
         DeleteCommand.NotifyCanExecuteChanged();
+        LoadHistory();
 
         _onSaved(saved);
         InfoMessage = "Guardado y cifrado ✓";
@@ -311,6 +317,101 @@ public partial class CredentialEditorViewModel : ViewModelBase
     [RelayCommand]
     private void Close() => _onClosed();
 
+    // ─── Historial de versiones ──────────────────────────────────────────────
+
+    public System.Collections.ObjectModel.ObservableCollection<CredentialVersionRow> HistoryRows { get; } = [];
+
+    public bool HasHistory => HistoryRows.Count > 0;
+
+    public string HistoryCountText => HistoryRows.Count switch
+    {
+        0 => "Sin versiones anteriores",
+        1 => "1 versión anterior",
+        var n => $"{n} versiones anteriores"
+    };
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HistoryToggleText))]
+    public partial bool IsHistoryOpen { get; set; }
+
+    public string HistoryToggleText => IsHistoryOpen ? "Ocultar" : "Mostrar";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ClearHistoryText))]
+    public partial bool IsConfirmingClearHistory { get; set; }
+
+    public string ClearHistoryText => IsConfirmingClearHistory ? "¿Seguro? Clic para borrar" : "Borrar historial";
+
+    [RelayCommand]
+    private void ToggleHistory() => IsHistoryOpen = !IsHistoryOpen;
+
+    [RelayCommand]
+    private void CancelClearHistory() => IsConfirmingClearHistory = false;
+
+    /// <summary>Arma las filas: cada versión se compara con la que la siguió para decir qué cambió.</summary>
+    private void LoadHistory()
+    {
+        HistoryRows.Clear();
+        if (_existing?.Data.History is { Count: > 0 } history)
+        {
+            var newer = CredentialHistory.AsVersion(_existing);
+            foreach (var version in history)
+            {
+                string categoryName = Categories.FirstOrDefault(c => c.Id == version.CategoryId)?.Name ?? "Sin categoría";
+                HistoryRows.Add(new CredentialVersionRow(
+                    version, CredentialHistory.ChangedFields(version, newer), categoryName,
+                    CopyVersionPasswordAsync, RestoreVersion));
+                newer = version;
+            }
+        }
+
+        OnPropertyChanged(nameof(HasHistory));
+        OnPropertyChanged(nameof(HistoryCountText));
+    }
+
+    private async Task CopyVersionPasswordAsync(CredentialVersionRow row)
+    {
+        if (string.IsNullOrEmpty(row.Version.Password)) return;
+        await _clipboard.CopySensitiveAsync(row.Version.Password);
+        InfoMessage = "Contraseña anterior copiada. Se borrará del portapapeles en 30 s.";
+    }
+
+    /// <summary>
+    /// Carga la versión en el formulario; al guardar, la actual pasa al historial (no se pierde nada).
+    /// </summary>
+    private void RestoreVersion(CredentialVersionRow row)
+    {
+        var v = row.Version;
+        Title = v.Title;
+        Username = v.Username;
+        Password = v.Password;
+        Url = v.Url;
+        Notes = v.Notes;
+        SelectedCategory = Categories.FirstOrDefault(c => c.Id == v.CategoryId) ?? Categories[0];
+        InfoMessage = $"Versión del {v.SavedAt.ToLocalTime():dd/MM/yyyy HH:mm} cargada. Falta guardar para restaurarla.";
+    }
+
+    /// <summary>Borra el historial guardado (no toca lo que se esté editando sin guardar).</summary>
+    [RelayCommand]
+    private async Task ClearHistoryAsync()
+    {
+        if (_existing is null) return;
+        if (!IsConfirmingClearHistory)
+        {
+            IsConfirmingClearHistory = true; // primer clic: pide confirmación
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            _existing = await _vault.ClearCredentialHistoryAsync(_existing);
+            LoadHistory();
+            (_onUpdated ?? _onSaved)(_existing);
+            InfoMessage = "Historial borrado.";
+        }, busyMessage: "Borrando el historial…");
+        IsConfirmingClearHistory = false;
+    }
+
     // ─── Contraseña y portapapeles ───────────────────────────────────────────
 
     [RelayCommand]
@@ -331,4 +432,54 @@ public partial class CredentialEditorViewModel : ViewModelBase
         await _clipboard.CopySensitiveAsync(Password);
         InfoMessage = "Contraseña copiada. Se borrará del portapapeles en 30 s.";
     }
+}
+
+/// <summary>Fila del historial: una versión anterior con lo que cambió después de ella.</summary>
+public partial class CredentialVersionRow : ObservableObject
+{
+    private readonly Func<CredentialVersionRow, Task> _copyPassword;
+    private readonly Action<CredentialVersionRow> _restore;
+
+    public CredentialVersionRow(
+        CredentialVersion version, IReadOnlyList<string> changedFields, string categoryName,
+        Func<CredentialVersionRow, Task> copyPassword, Action<CredentialVersionRow> restore)
+    {
+        Version = version;
+        ChangedText = changedFields.Count == 0 ? "Sin cambios" : "Cambió: " + string.Join(" · ", changedFields);
+        PasswordChanged = changedFields.Contains("Contraseña");
+        Detail = $"{version.Title} · {(string.IsNullOrEmpty(version.Username) ? "sin usuario" : version.Username)} · {categoryName}";
+        _copyPassword = copyPassword;
+        _restore = restore;
+    }
+
+    public CredentialVersion Version { get; }
+
+    public string DateText => Version.SavedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm");
+
+    public string ChangedText { get; }
+
+    /// <summary>Datos principales de esa versión (nombre, usuario, categoría).</summary>
+    public string Detail { get; }
+
+    /// <summary>Solo se ofrece ver/copiar la contraseña si en esta versión era distinta.</summary>
+    public bool PasswordChanged { get; }
+
+    public bool HasPassword => !string.IsNullOrEmpty(Version.Password);
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PasswordText), nameof(RevealText))]
+    public partial bool IsRevealed { get; set; }
+
+    public string PasswordText => IsRevealed ? Version.Password : new string('•', Math.Min(Version.Password.Length, 16));
+
+    public string RevealText => IsRevealed ? "Ocultar" : "Ver";
+
+    [RelayCommand]
+    private void ToggleReveal() => IsRevealed = !IsRevealed;
+
+    [RelayCommand]
+    private Task CopyPassword() => _copyPassword(this);
+
+    [RelayCommand]
+    private void Restore() => _restore(this);
 }
