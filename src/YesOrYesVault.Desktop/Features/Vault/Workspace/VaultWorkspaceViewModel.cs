@@ -25,7 +25,7 @@ namespace YesOrYesVault.Desktop.Features.Vault.Workspace;
 /// abajo, el selector de organización. A la derecha, la página actual.
 /// Solo hay una bóveda abierta (con su clave en memoria) a la vez.
 /// </summary>
-public partial class VaultWorkspaceViewModel : ViewModelBase
+public partial class VaultWorkspaceViewModel : ViewModelBase, ISessionPage
 {
     private readonly AccountService _account;
     private readonly VaultService _vaults;
@@ -226,9 +226,18 @@ public partial class VaultWorkspaceViewModel : ViewModelBase
     [RelayCommand]
     private void SignOut()
     {
+        EndSession();
+        _nav.GoToLogin("Sesión cerrada. Las llaves se borraron de la memoria.");
+    }
+
+    /// <summary>
+    /// Cierra la bóveda abierta (su clave se borra), borra la llave privada de la sesión y olvida
+    /// el token. Se usa al cerrar sesión y al cerrar la ventana.
+    /// </summary>
+    public void EndSession()
+    {
         ClosePage();
         _account.SignOut(_session);
-        _nav.GoToLogin("Sesión cerrada. Las llaves se borraron de la memoria.");
     }
 
     // ─── Navegación interna ──────────────────────────────────────────────────
