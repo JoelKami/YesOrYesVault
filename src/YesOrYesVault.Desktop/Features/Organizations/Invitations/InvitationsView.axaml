@@ -1,0 +1,115 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:YesOrYesVault.Desktop.Features.Organizations.Invitations"
+             xmlns:controls="using:YesOrYesVault.Desktop.Shared.Controls"
+             x:Class="YesOrYesVault.Desktop.Features.Organizations.Invitations.InvitationsView"
+             x:DataType="vm:InvitationsViewModel">
+
+    <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="24,20,24,24">
+
+        <StackPanel Spacing="4" Margin="0,0,0,16">
+            <TextBlock Classes="title">
+                <Run Text="Invitaciones de " />
+                <Run Text="{Binding OrgName}" />
+            </TextBlock>
+            <TextBlock Classes="subtitle"
+                       Text="Quien usa un código entra a la organización de inmediato. El acceso a las bóvedas marcadas se concede la próxima vez que un administrador con acceso abra la app." />
+        </StackPanel>
+
+        <!-- Nueva invitación -->
+        <Border Grid.Row="1" Classes="panel" Margin="0,0,0,16">
+            <Grid ColumnDefinitions="*,24,*">
+                <StackPanel Spacing="10">
+                    <TextBlock FontWeight="SemiBold" Text="Nueva invitación" />
+
+                    <TextBlock Classes="label" Text="Para un correo específico (opcional)" />
+                    <TextBox PlaceholderText="yabne@correo.com · vacío = código abierto" Text="{Binding EmailDestino}" />
+                    <TextBlock Classes="hint" Text="Con correo, solo esa cuenta puede usarlo y es de un solo uso."
+                               IsVisible="{Binding IsForSpecificEmail}" />
+
+                    <Grid ColumnDefinitions="*,12,*">
+                        <StackPanel Spacing="6">
+                            <TextBlock Classes="label" Text="Válida por" />
+                            <ComboBox ItemsSource="{Binding ValidityOptions}" SelectedItem="{Binding SelectedValidity}"
+                                      HorizontalAlignment="Stretch">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ValidityOption">
+                                        <TextBlock Text="{Binding Label}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Spacing="6" IsEnabled="{Binding !IsForSpecificEmail}">
+                            <TextBlock Classes="label" Text="Usos máximos" />
+                            <ComboBox ItemsSource="{Binding UsesOptions}" SelectedItem="{Binding SelectedUses}"
+                                      HorizontalAlignment="Stretch" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Button Classes="accent" Content="Generar código" Command="{Binding CreateCommand}" Margin="0,4,0,0" />
+
+                    <!-- Código recién generado -->
+                    <Border Classes="warning" IsVisible="{Binding HasGeneratedCode}">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBox Classes="code" Text="{Binding GeneratedCode}" IsReadOnly="True" FontSize="15" />
+                            <Button Grid.Column="1" Content="Copiar" Margin="8,0,0,0"
+                                    Command="{Binding CopyGeneratedCodeCommand}" />
+                        </Grid>
+                    </Border>
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" Spacing="8">
+                    <TextBlock Classes="label" Text="Acceso a bóvedas compartidas" />
+                    <ItemsControl ItemsSource="{Binding VaultOptions}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:VaultOption">
+                                <CheckBox Content="{Binding Name}" IsChecked="{Binding IsSelected}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Classes="hint" Text="Solo aparecen las bóvedas a las que se tiene acceso."
+                               IsVisible="{Binding !HasNoVaultOptions}" />
+                    <TextBlock Classes="hint" Text="No hay bóvedas compartidas con acceso para incluir."
+                               IsVisible="{Binding HasNoVaultOptions}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Invitaciones existentes -->
+        <Border Grid.Row="2" Classes="panel" Padding="8">
+            <Grid>
+                <ScrollViewer>
+                    <ItemsControl ItemsSource="{Binding Invitations}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:InvitationRow">
+                                <Grid ColumnDefinitions="*,90,Auto" Margin="8,8">
+                                    <StackPanel VerticalAlignment="Center" Spacing="2">
+                                        <TextBlock Classes="cell-title" FontFamily="Consolas, Cascadia Mono, monospace"
+                                                   Text="{Binding Code}" />
+                                        <TextBlock Classes="hint">
+                                            <Run Text="{Binding Target}" />
+                                            <Run Text=" · " />
+                                            <Run Text="{Binding UsesText}" />
+                                            <Run Text=" · " />
+                                            <Run Text="{Binding ExpiresText}" />
+                                        </TextBlock>
+                                        <TextBlock Classes="hint" Text="{Binding VaultsText}" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="1" Text="{Binding Status}" VerticalAlignment="Center" />
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                        <Button Content="Copiar" Command="{Binding CopyCommand}" IsVisible="{Binding IsUsable}" />
+                                        <Button Classes="danger" Content="Revocar" Command="{Binding RevokeCommand}" />
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+                <TextBlock Classes="subtitle" Text="Aún no hay invitaciones." IsVisible="{Binding HasNoInvitations}"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Grid>
+        </Border>
+
+        <controls:StatusPanel Grid.Row="3" Margin="0,12,0,0" />
+    </Grid>
+</UserControl>

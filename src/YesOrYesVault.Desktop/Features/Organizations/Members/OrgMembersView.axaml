@@ -1,20 +1,20 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:YesOrYesVault.Desktop.Features.Admin.Users"
+             xmlns:vm="using:YesOrYesVault.Desktop.Features.Organizations.Members"
              xmlns:controls="using:YesOrYesVault.Desktop.Shared.Controls"
-             x:Class="YesOrYesVault.Desktop.Features.Admin.Users.CompanyUsersView"
-             x:DataType="vm:CompanyUsersViewModel">
+             x:Class="YesOrYesVault.Desktop.Features.Organizations.Members.OrgMembersView"
+             x:DataType="vm:OrgMembersViewModel">
 
     <Grid RowDefinitions="Auto,*,Auto" Margin="24,20,24,24">
 
         <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,16">
             <StackPanel Spacing="4">
                 <TextBlock Classes="title">
-                    <Run Text="👥 Usuarios de " />
-                    <Run Text="{Binding Domain}" />
+                    <Run Text="Miembros de " />
+                    <Run Text="{Binding OrgName}" />
                 </TextBlock>
                 <TextBlock Classes="subtitle"
-                           Text="Las cuentas nuevas quedan pendientes hasta que un administrador las activa. Activar no da acceso a ninguna bóveda compartida: eso se hace desde los miembros de cada bóveda." />
+                           Text="Ser miembro de la organización no da acceso a las bóvedas: eso se concede en las invitaciones o desde los miembros de cada bóveda. Quitar a alguien rota la clave de las bóvedas donde estaba." />
             </StackPanel>
             <Button Grid.Column="1" Content="⟳ Actualizar" VerticalAlignment="Top" Command="{Binding RefreshCommand}" />
         </Grid>
@@ -23,17 +23,16 @@
             <ScrollViewer>
                 <ItemsControl ItemsSource="{Binding Rows}">
                     <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:UserRow">
-                            <Grid ColumnDefinitions="*,110,110,Auto" Margin="8,8">
+                        <DataTemplate x:DataType="vm:OrgMemberRow">
+                            <Grid ColumnDefinitions="*,130,Auto" Margin="8,8">
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
                                     <TextBlock Classes="hint" Text="{Binding Email}" />
                                 </StackPanel>
-                                <TextBlock Grid.Column="1" Text="{Binding StatusText}" VerticalAlignment="Center" />
-                                <TextBlock Grid.Column="2" Classes="hint" Text="{Binding RoleText}" VerticalAlignment="Center" />
-                                <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" IsVisible="{Binding CanEdit}">
-                                    <Button Content="{Binding ToggleActiveText}" Command="{Binding ToggleActiveCommand}" />
+                                <TextBlock Grid.Column="1" Classes="hint" Text="{Binding RoleText}" VerticalAlignment="Center" />
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" IsVisible="{Binding CanEdit}">
                                     <Button Content="{Binding ToggleRoleText}" Command="{Binding ToggleRoleCommand}" />
+                                    <Button Classes="danger" Content="{Binding RemoveText}" Command="{Binding RemoveCommand}" />
                                 </StackPanel>
                             </Grid>
                         </DataTemplate>

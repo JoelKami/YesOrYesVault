@@ -1,0 +1,25 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:YesOrYesVault.Desktop.Features.Organizations.Create"
+             xmlns:controls="using:YesOrYesVault.Desktop.Shared.Controls"
+             x:Class="YesOrYesVault.Desktop.Features.Organizations.Create.CreateOrganizationView"
+             x:DataType="vm:CreateOrganizationViewModel">
+
+    <Border Classes="card">
+        <StackPanel Spacing="14">
+            <TextBlock Classes="title" Text="Nueva organización" />
+            <TextBlock Classes="subtitle"
+                       Text="Se crea con una bóveda compartida “General”. Después se invita a otros desde Administración → Invitaciones." />
+
+            <TextBox PlaceholderText="Nombre (ej. Mi empresa, Familia, Equipo de redes…)" Text="{Binding Name}"
+                     MaxLength="80" IsEnabled="{Binding !IsBusy}" />
+            <TextBlock Classes="hint" Text="El nombre de la organización es visible para sus miembros y en las invitaciones." />
+
+            <Button Classes="accent wide" Content="Crear organización" IsDefault="True" Command="{Binding CreateCommand}" />
+
+            <controls:StatusPanel />
+
+            <Button Classes="link" Content="Cancelar" Command="{Binding CancelCommand}" IsEnabled="{Binding !IsBusy}" />
+        </StackPanel>
+    </Border>
+</UserControl>

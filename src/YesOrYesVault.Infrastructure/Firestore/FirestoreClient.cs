@@ -73,11 +73,23 @@ public sealed class FirestoreClient
     }
 
     /// <summary>
-    /// Documentos de una subcolección cuyo campo arreglo contiene <paramref name="value"/>
+    /// Documentos de una colección cuyo campo arreglo contiene <paramref name="value"/>
     /// (equivale a <c>whereArrayContains</c>). Ejemplo: bóvedas donde el usuario es miembro.
     /// </summary>
-    public async Task<IReadOnlyList<FirestoreDocument>> QueryArrayContainsAsync(
-        string parentDocumentPath, string collectionId, string fieldPath, object value, CancellationToken ct = default)
+    public Task<IReadOnlyList<FirestoreDocument>> QueryArrayContainsAsync(
+        string parentDocumentPath, string collectionId, string fieldPath, object value, CancellationToken ct = default) =>
+        QueryAsync(parentDocumentPath, collectionId, fieldPath, "ARRAY_CONTAINS", value, ct);
+
+    /// <summary>
+    /// Documentos de una colección cuyo campo es igual a <paramref name="value"/> (equivale a <c>whereEqualTo</c>).
+    /// <paramref name="parentDocumentPath"/> vacío = colección en la raíz de la base.
+    /// </summary>
+    public Task<IReadOnlyList<FirestoreDocument>> QueryEqualAsync(
+        string parentDocumentPath, string collectionId, string fieldPath, object value, CancellationToken ct = default) =>
+        QueryAsync(parentDocumentPath, collectionId, fieldPath, "EQUAL", value, ct);
+
+    private async Task<IReadOnlyList<FirestoreDocument>> QueryAsync(
+        string parentDocumentPath, string collectionId, string fieldPath, string op, object value, CancellationToken ct)
     {
         var body = new JsonObject
         {
@@ -89,14 +101,18 @@ public sealed class FirestoreClient
                     ["fieldFilter"] = new JsonObject
                     {
                         ["field"] = new JsonObject { ["fieldPath"] = fieldPath },
-                        ["op"] = "ARRAY_CONTAINS",
+                        ["op"] = op,
                         ["value"] = FirestoreValueConverter.ToValue(value)
                     }
                 }
             }
         };
 
-        using var request = await NewRequestAsync(HttpMethod.Post, $"{_documentsUrl}/{Escape(parentDocumentPath)}:runQuery", ct);
+        string parent = string.IsNullOrEmpty(parentDocumentPath)
+            ? _documentsUrl
+            : $"{_documentsUrl}/{Escape(parentDocumentPath)}";
+
+        using var request = await NewRequestAsync(HttpMethod.Post, $"{parent}:runQuery", ct);
         request.Content = JsonContent.Create(body);
 
         using var response = await _http.SendAsync(request, ct);
@@ -146,6 +162,18 @@ public sealed class FirestoreClient
 
         using var response = await _http.SendAsync(request, ct);
         await EnsureSuccessAsync(response, ct);
+    }
+
+    /// <summary>
+    /// Aplica muchas escrituras en lotes de hasta 500 (el límite de un commit).
+    /// Cada lote es atómico, pero el conjunto NO: si un lote falla, los anteriores ya se aplicaron.
+    /// Sirve para borrados grandes que se pueden reintentar.
+    /// </summary>
+    public async Task CommitInChunksAsync(IReadOnlyList<FirestoreWrite> writes, CancellationToken ct = default)
+    {
+        const int maxWritesPerCommit = 500;
+        for (int i = 0; i < writes.Count; i += maxWritesPerCommit)
+            await CommitAsync(writes.Skip(i).Take(maxWritesPerCommit), ct);
     }
 
     private JsonObject ToJson(FirestoreWrite write)

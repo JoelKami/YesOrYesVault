@@ -3,6 +3,7 @@ using YesOrYesVault.Core.Crypto;
 using YesOrYesVault.Core.Vault;
 using YesOrYesVault.Infrastructure.Account;
 using YesOrYesVault.Infrastructure.Firestore;
+using YesOrYesVault.Infrastructure.Organizations;
 
 namespace YesOrYesVault.Infrastructure.Vault;
 
@@ -13,7 +14,7 @@ public sealed record SharedVaultSummary(string Id, string Name, int MemberCount,
 /// Apertura y administración de bóvedas.
 ///
 /// Bóveda compartida en Firestore:
-///   bovedas_compartidas/{id}
+///   orgs/{orgId}/bovedas_compartidas/{id}
 ///     nombre_cifrado{cipherText, iv}, creador_uid, miembros[], sobres_digitales{uid: sobre},
 ///     version_clave, fecha_creacion
 ///     categorias/… y credenciales/… (igual que la personal)
@@ -28,12 +29,12 @@ public sealed class VaultService
     public VaultService(FirestoreClient db) => _db = db;
 
     // ═════════════════════════════════════════════════════════════════════════
-    // Bóveda personal
+    // Bóveda personal (independiente de las organizaciones)
     // ═════════════════════════════════════════════════════════════════════════
 
     public async Task<OpenedVault> OpenPersonalVaultAsync(VaultSession session, CancellationToken ct = default)
     {
-        string path = FirestorePaths.BovedaPersonal(session.Domain, session.Uid);
+        string path = FirestorePaths.BovedaPersonal(session.Uid);
         var doc = await _db.GetAsync(path, ct)
                   ?? throw new AccountException("La bóveda personal no existe. Hay que volver a iniciar sesión.");
 
@@ -49,11 +50,12 @@ public sealed class VaultService
     // Bóvedas compartidas: listar, abrir, crear
     // ═════════════════════════════════════════════════════════════════════════
 
-    /// <summary>Solo las bóvedas donde el usuario es miembro (array-contains sobre "miembros").</summary>
-    public async Task<IReadOnlyList<SharedVaultSummary>> ListSharedVaultsAsync(VaultSession session, CancellationToken ct = default)
+    /// <summary>Solo las bóvedas de la organización donde el usuario es miembro.</summary>
+    public async Task<IReadOnlyList<SharedVaultSummary>> ListSharedVaultsAsync(
+        VaultSession session, string orgId, CancellationToken ct = default)
     {
         var docs = await _db.QueryArrayContainsAsync(
-            FirestorePaths.Empresa(session.Domain), "bovedas_compartidas", "miembros", session.Uid, ct);
+            FirestorePaths.Org(orgId), FirestorePaths.BovedasCompartidasCollection, "miembros", session.Uid, ct);
 
         var vaults = new List<SharedVaultSummary>();
         foreach (var doc in docs)
@@ -62,7 +64,7 @@ public sealed class VaultService
             try
             {
                 using var key = OpenEnvelope(doc, session);
-                name = ReadName(doc, key, VaultAad.SharedScope(session.Domain, doc.Id));
+                name = ReadName(doc, key, VaultAad.SharedScope(orgId, doc.Id));
             }
             catch (Exception e) when (e is CryptographicException or AccountException or InvalidDataException)
             {
@@ -76,16 +78,17 @@ public sealed class VaultService
         return vaults.OrderBy(v => v.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
-    public async Task<OpenedVault> OpenSharedVaultAsync(VaultSession session, string vaultId, CancellationToken ct = default)
+    public async Task<OpenedVault> OpenSharedVaultAsync(
+        VaultSession session, string orgId, string vaultId, CancellationToken ct = default)
     {
-        string path = FirestorePaths.BovedaCompartida(session.Domain, vaultId);
+        string path = FirestorePaths.BovedaCompartida(orgId, vaultId);
         var doc = await _db.GetAsync(path, ct)
                   ?? throw new AccountException("La bóveda ya no existe o ya no se tiene acceso a ella.");
 
         var key = OpenEnvelope(doc, session);
         try
         {
-            string scope = VaultAad.SharedScope(session.Domain, vaultId);
+            string scope = VaultAad.SharedScope(orgId, vaultId);
             return new OpenedVault(_db, key, path, scope, vaultId, ReadName(doc, key, scope), isShared: true);
         }
         catch
@@ -97,15 +100,13 @@ public sealed class VaultService
 
     /// <summary>Crea una bóveda compartida con el admin como único miembro.</summary>
     public async Task<SharedVaultSummary> CreateSharedVaultAsync(
-        VaultSession admin, string name, CancellationToken ct = default)
+        VaultSession admin, string orgId, string name, CancellationToken ct = default)
     {
-        if (!admin.IsAdmin) throw new AccountException("Solo un administrador puede crear bóvedas compartidas.");
-
         string id = Guid.NewGuid().ToString("N");
-        string scope = VaultAad.SharedScope(admin.Domain, id);
+        string scope = VaultAad.SharedScope(orgId, id);
         using var key = SymmetricKey.Generate();
 
-        await _db.CreateAsync(FirestorePaths.BovedaCompartida(admin.Domain, id), new Dictionary<string, object?>
+        await _db.CreateAsync(FirestorePaths.BovedaCompartida(orgId, id), new Dictionary<string, object?>
         {
             ["nombre_cifrado"] = EncryptedPayloadMapper.ToMap(
                 VaultItemCipher.Encrypt(new VaultInfoData(name.Trim()), key, VaultAad.VaultInfo(scope))),
@@ -123,63 +124,68 @@ public sealed class VaultService
     }
 
     // ═════════════════════════════════════════════════════════════════════════
-    // Miembros
+    // Miembros de una bóveda
     // ═════════════════════════════════════════════════════════════════════════
 
     public async Task<IReadOnlyList<string>> GetMemberUidsAsync(
-        VaultSession session, string vaultId, CancellationToken ct = default)
+        string orgId, string vaultId, CancellationToken ct = default)
     {
-        var doc = await _db.GetAsync(FirestorePaths.BovedaCompartida(session.Domain, vaultId), ct)
+        var doc = await _db.GetAsync(FirestorePaths.BovedaCompartida(orgId, vaultId), ct)
                   ?? throw new AccountException("La bóveda ya no existe.");
         return doc.GetStringList("miembros");
     }
 
     /// <summary>
-    /// Agrega un miembro: el admin abre SU sobre y vuelve a sellar la misma clave
+    /// Agrega un miembro: quien lo agrega abre SU sobre y vuelve a sellar la misma clave
     /// con la llave pública del nuevo miembro. El contenido no se toca.
     /// </summary>
     public async Task AddMemberAsync(
-        VaultSession admin, string vaultId, CompanyUser user, CancellationToken ct = default)
+        VaultSession admin, string orgId, string vaultId, OrgMember member, CancellationToken ct = default)
     {
-        if (!user.Activo) throw new AccountException("Solo se pueden agregar usuarios activos.");
-        if (string.IsNullOrEmpty(user.PublicKeyPem)) throw new AccountException("El usuario no tiene llave pública.");
+        if (string.IsNullOrEmpty(member.PublicKeyPem)) throw new AccountException("El miembro no tiene llave pública.");
 
-        string path = FirestorePaths.BovedaCompartida(admin.Domain, vaultId);
+        string path = FirestorePaths.BovedaCompartida(orgId, vaultId);
         var doc = await _db.GetAsync(path, ct) ?? throw new AccountException("La bóveda ya no existe.");
-        if (doc.GetStringList("miembros").Contains(user.Uid)) return;
+        if (doc.GetStringList("miembros").Contains(member.Uid)) return;
 
         using var key = OpenEnvelope(doc, admin);
-        string envelope = DigitalEnvelope.Seal(key, user.PublicKeyPem);
+        string envelope = DigitalEnvelope.Seal(key, member.PublicKeyPem);
 
         await _db.CommitAsync(
         [
             new FirestoreWrite.Set(path, new Dictionary<string, object?>
             {
-                ["sobres_digitales"] = new Dictionary<string, object?> { [user.Uid] = envelope }
+                ["sobres_digitales"] = new Dictionary<string, object?> { [member.Uid] = envelope }
             })
             {
-                UpdateMask = [FieldPath.Of("sobres_digitales", user.Uid)],
-                ArrayUnions = [new ArrayUnion("miembros", [user.Uid])],
+                UpdateMask = [FieldPath.Of("sobres_digitales", member.Uid)],
+                ArrayUnions = [new ArrayUnion("miembros", [member.Uid])],
                 MustExist = true
             }
         ], ct);
     }
 
     /// <summary>
-    /// Quita un miembro y ROTA la clave: se genera una clave nueva, se vuelve a cifrar todo
-    /// el contenido y se crean sobres nuevos solo para quienes se quedan. Así, aunque el
-    /// miembro removido haya guardado la clave vieja, no puede leer lo que se agregue después.
-    /// Todo va en un solo commit atómico.
+    /// Quita un miembro y ROTA la clave: clave nueva, todo el contenido cifrado de nuevo y
+    /// sobres nuevos solo para quienes se quedan. Así, aunque el miembro removido haya guardado
+    /// la clave vieja, no puede leer lo que se agregue después. Todo va en un solo commit atómico.
     /// </summary>
+    /// <param name="removingFromOrganization">true cuando se quita al miembro de toda la organización.</param>
     public async Task RemoveMemberAsync(
-        VaultSession admin, string vaultId, string memberUid, CancellationToken ct = default)
+        VaultSession admin, string orgId, string vaultId, string memberUid,
+        bool removingFromOrganization = false, CancellationToken ct = default)
     {
         if (memberUid == admin.Uid)
             throw new AccountException("No es posible quitarse a uno mismo de una bóveda.");
 
-        string path = FirestorePaths.BovedaCompartida(admin.Domain, vaultId);
-        string scope = VaultAad.SharedScope(admin.Domain, vaultId);
+        string path = FirestorePaths.BovedaCompartida(orgId, vaultId);
+        string scope = VaultAad.SharedScope(orgId, vaultId);
         var doc = await _db.GetAsync(path, ct) ?? throw new AccountException("La bóveda ya no existe.");
+
+        // Quien la creó es quien puede eliminarla: quitarlo solo se permite al sacarlo de la organización
+        // (entonces la bóveda la puede eliminar quien creó la organización).
+        if (!removingFromOrganization && doc.GetString("creador_uid") == memberUid)
+            throw new AccountException("A quien creó la bóveda no se le puede quitar de ella.");
 
         var currentMembers = doc.GetStringList("miembros");
         var remaining = currentMembers.Where(uid => uid != memberUid).ToList();
@@ -197,17 +203,17 @@ public sealed class VaultService
         string name = ReadName(doc, oldKey, scope);
         var encryptedName = VaultItemCipher.Encrypt(new VaultInfoData(name), newKey, VaultAad.VaultInfo(scope));
 
-        // 3. Sobres nuevos solo para quienes se quedan
+        // 3. Sobres nuevos solo para quienes se quedan (llave pública desde su membresía en la org)
         var envelopes = new Dictionary<string, object?>();
         foreach (string uid in remaining)
         {
-            var user = await _db.GetAsync(FirestorePaths.Usuario(admin.Domain, uid), ct);
-            string publicKey = user?.GetString("public_key")
-                               ?? throw new AccountException("Un miembro de la bóveda no tiene llave pública.");
+            var member = await _db.GetAsync(FirestorePaths.Miembro(orgId, uid), ct);
+            string publicKey = member?.GetString("public_key")
+                               ?? throw new AccountException("Un miembro de la bóveda ya no pertenece a la organización.");
             envelopes[uid] = DigitalEnvelope.Seal(newKey, publicKey);
         }
 
-        // 4. Documento de la bóveda ("nombre" en la máscara sin valor = se borra el nombre en claro antiguo)
+        // 4. Documento de la bóveda
         writes.Add(new FirestoreWrite.Set(path, new Dictionary<string, object?>
         {
             ["miembros"] = remaining.Cast<object?>().ToList(),
@@ -216,7 +222,7 @@ public sealed class VaultService
             ["nombre_cifrado"] = EncryptedPayloadMapper.ToMap(encryptedName)
         })
         {
-            UpdateMask = ["miembros", "sobres_digitales", "version_clave", "nombre_cifrado", "nombre"],
+            UpdateMask = ["miembros", "sobres_digitales", "version_clave", "nombre_cifrado"],
             MustExist = true
         });
 
@@ -227,8 +233,108 @@ public sealed class VaultService
     }
 
     // ═════════════════════════════════════════════════════════════════════════
+    // Renombrar y eliminar
+    // ═════════════════════════════════════════════════════════════════════════
+
+    /// <summary>
+    /// Cambia el nombre: se descifra la clave con el sobre propio y se vuelve a cifrar solo el nombre.
+    /// Las reglas lo permiten a admins que sean miembros de la bóveda.
+    /// </summary>
+    public async Task RenameSharedVaultAsync(
+        VaultSession admin, string orgId, string vaultId, string newName, CancellationToken ct = default)
+    {
+        newName = newName.Trim();
+        if (newName.Length is 0 or > 80) throw new AccountException("El nombre debe tener entre 1 y 80 caracteres.");
+
+        string path = FirestorePaths.BovedaCompartida(orgId, vaultId);
+        string scope = VaultAad.SharedScope(orgId, vaultId);
+        var doc = await _db.GetAsync(path, ct) ?? throw new AccountException("La bóveda ya no existe.");
+
+        using var key = OpenEnvelope(doc, admin);
+        var encryptedName = VaultItemCipher.Encrypt(new VaultInfoData(newName), key, VaultAad.VaultInfo(scope));
+
+        await _db.UpdateAsync(path, new Dictionary<string, object?>
+        {
+            ["nombre_cifrado"] = EncryptedPayloadMapper.ToMap(encryptedName)
+        }, ct);
+    }
+
+    /// <summary>
+    /// Elimina la bóveda con todo su contenido, para todos sus miembros. Solo quien la creó
+    /// (o quien creó la organización). Es irreversible: el contenido no se puede recuperar.
+    /// También limpia las concesiones pendientes y las invitaciones que la incluían.
+    /// </summary>
+    public async Task DeleteSharedVaultAsync(
+        VaultSession session, string orgId, string vaultId, CancellationToken ct = default)
+    {
+        var doc = await _db.GetAsync(FirestorePaths.BovedaCompartida(orgId, vaultId), ct);
+        if (doc is null) return; // ya no existe
+
+        string? orgCreator = (await _db.GetAsync(FirestorePaths.Org(orgId), ct))?.GetString("creado_por");
+        if (doc.GetString("creador_uid") != session.Uid && orgCreator != session.Uid)
+            throw new AccountException("Solo quien creó la bóveda puede eliminarla.");
+
+        await DeleteVaultTreeAsync(orgId, vaultId, ct);
+
+        // Limpieza de referencias. No es crítica: si las reglas no la permiten (p. ej. quien la creó
+        // ya no es admin), las concesiones huérfanas las borra el siguiente admin al abrir la org.
+        await TryAsync(async () =>
+        {
+            var grants = await _db.QueryEqualAsync(FirestorePaths.Org(orgId), "concesiones", "boveda_id", vaultId, ct);
+            await _db.CommitInChunksAsync(grants
+                .Select(g => (FirestoreWrite)new FirestoreWrite.Delete($"{FirestorePaths.Concesiones(orgId)}/{g.Id}"))
+                .ToList(), ct);
+        });
+
+        await TryAsync(async () =>
+        {
+            var invitations = await _db.QueryEqualAsync("", FirestorePaths.InvitacionesCollection, "org_id", orgId, ct);
+            await _db.CommitInChunksAsync(invitations
+                .Where(inv => inv.GetStringList("bovedas").Contains(vaultId))
+                .Select(inv => (FirestoreWrite)new FirestoreWrite.Set(
+                    FirestorePaths.Invitacion(inv.Id), new Dictionary<string, object?>())
+                {
+                    UpdateMask = [],
+                    ArrayRemoves = [new ArrayRemove("bovedas", [vaultId])],
+                    MustExist = true
+                })
+                .ToList(), ct);
+        });
+    }
+
+    /// <summary>
+    /// Borra categorías, credenciales y el documento de la bóveda. Firestore no borra subcolecciones
+    /// en cascada, así que van primero (en lotes de 500) y el documento al final: si algo falla
+    /// a medias, la bóveda sigue existiendo y se puede reintentar.
+    /// </summary>
+    internal async Task DeleteVaultTreeAsync(string orgId, string vaultId, CancellationToken ct)
+    {
+        string path = FirestorePaths.BovedaCompartida(orgId, vaultId);
+        var writes = new List<FirestoreWrite>();
+
+        foreach (string collection in new[] { "credenciales", "categorias" })
+            writes.AddRange((await _db.ListAsync($"{path}/{collection}", ct))
+                .Select(item => new FirestoreWrite.Delete($"{path}/{collection}/{item.Id}")));
+
+        writes.Add(new FirestoreWrite.Delete(path));
+        await _db.CommitInChunksAsync(writes, ct);
+    }
+
+    // ═════════════════════════════════════════════════════════════════════════
     // Internos
     // ═════════════════════════════════════════════════════════════════════════
+
+    private static async Task TryAsync(Func<Task> action)
+    {
+        try
+        {
+            await action();
+        }
+        catch (FirestoreException)
+        {
+            // limpieza oportunista
+        }
+    }
 
     private async Task ReEncryptCollectionAsync(
         string vaultPath, string collection, Func<string, string> aadFor,
@@ -272,11 +378,10 @@ public sealed class VaultService
         return DigitalEnvelope.Open(envelope, session.Keys);
     }
 
-    /// <summary>Nombre cifrado; si la bóveda es anterior al cifrado de nombres, se usa el campo en claro.</summary>
     private static string ReadName(FirestoreDocument vaultDoc, SymmetricKey key, string scope)
     {
         var encrypted = vaultDoc.GetMap("nombre_cifrado");
-        if (encrypted.Count == 0) return vaultDoc.GetString("nombre") ?? "Sin nombre";
+        if (encrypted.Count == 0) return "Sin nombre";
 
         return VaultItemCipher.Decrypt<VaultInfoData>(
             EncryptedPayloadMapper.FromMap(encrypted), key, VaultAad.VaultInfo(scope)).Name;

@@ -1,0 +1,35 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:YesOrYesVault.Desktop.Features.Organizations.Join"
+             xmlns:controls="using:YesOrYesVault.Desktop.Shared.Controls"
+             x:Class="YesOrYesVault.Desktop.Features.Organizations.Join.JoinOrganizationView"
+             x:DataType="vm:JoinOrganizationViewModel">
+
+    <Border Classes="card" Width="460">
+        <StackPanel Spacing="14">
+            <TextBlock Classes="title" Text="Unirme a una organización" />
+            <TextBlock Classes="subtitle" Text="El código lo genera un administrador de la organización." />
+
+            <TextBox Classes="code" PlaceholderText="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
+                     Text="{Binding Code}" IsEnabled="{Binding !IsBusy}" />
+
+            <Button Classes="wide" Content="Verificar código" Command="{Binding VerifyCommand}"
+                    IsVisible="{Binding !HasPreview}" IsDefault="True" />
+
+            <!-- Vista previa de la invitación antes de aceptar -->
+            <Border Classes="panel" IsVisible="{Binding HasPreview}" Padding="16">
+                <StackPanel Spacing="6">
+                    <TextBlock FontWeight="SemiBold" FontSize="16" Text="{Binding PreviewTitle}" />
+                    <TextBlock Classes="subtitle" Text="{Binding PreviewDetail}" />
+                </StackPanel>
+            </Border>
+
+            <Button Classes="accent wide" Content="Unirme" Command="{Binding AcceptCommand}"
+                    IsVisible="{Binding HasPreview}" />
+
+            <controls:StatusPanel />
+
+            <Button Classes="link" Content="Cancelar" Command="{Binding CancelCommand}" IsEnabled="{Binding !IsBusy}" />
+        </StackPanel>
+    </Border>
+</UserControl>
