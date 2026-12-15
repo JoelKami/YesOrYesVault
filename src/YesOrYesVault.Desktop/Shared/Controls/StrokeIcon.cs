@@ -87,4 +87,20 @@ public static class Icons
         // Puntos
         "M4.63,6.78 h0.01 M8.2,8.6 h0.01 M10.02,5.03 h0.01 M6.38,12.17 h0.01 M12.68,11.2 h0.01 " +
         "M18.8,12.28 h0.01 M15.2,14.8 h0.01 M11.6,17.32 h0.01 M17.72,18.4 h0.01");
+
+    public static readonly Geometry Fingerprint = Geometry.Parse(
+        "M12,11 C12,14 11,17 9,19 M8,6.5 A6,6 0 0 1 18,11 C18,13 17.7,15 17,17 " +
+        "M6,9 A6,6 0 0 0 5.5,11.5 C5.5,13 5.2,14.5 4.5,16 M12,7 A4,4 0 0 1 16,11 C16,14 15.4,16.6 14.2,19 " +
+        "M8.5,11 A3.5,3.5 0 0 1 15.5,11");
+
+    public static readonly Geometry Key =
+        Geometry.Parse("M8,11 A4,4 0 1 1 8,19 A4,4 0 1 1 8,11 Z M10.8,12.2 L20,3 M17,6 L20,9 M14,9 L16,11");
+
+    public static readonly Geometry ArrowRight = Geometry.Parse("M5,12 H19 M13,6 L19,12 L13,18");
+
+    public static readonly Geometry CheckCircle =
+        Geometry.Parse("M12,3 A9,9 0 1 1 12,21 A9,9 0 1 1 12,3 Z M8,12 L11,15 L16,9");
+
+    public static readonly Geometry AlertCircle =
+        Geometry.Parse("M12,3 A9,9 0 1 1 12,21 A9,9 0 1 1 12,3 Z M12,8 V13 M12,16 H12.01");
 }

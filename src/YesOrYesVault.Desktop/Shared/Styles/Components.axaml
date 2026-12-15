@@ -1,0 +1,205 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--
+        Piezas reutilizables de la interfaz (paleta Yes or Yes):
+          · Botones: primary (rosa sólido) · secondary (contorno) · tertiary (chico, rosa tenue)
+          · Avisos: Border.banner.info / Border.banner.error (los usa StatusPanel)
+          · Campos: TextBox.field, TextBlock.field-label, Button.field-icon
+          · Tarjetas de los factores del login con el "Yes!" (AuthBrandPanel)
+        Se incluye en App.axaml después de AppStyles.
+    -->
+
+    <!-- ─── Botón principal ─────────────────────────────────────────────── -->
+    <Style Selector="Button.primary">
+        <Setter Property="Background" Value="#D65A8B" />
+        <Setter Property="Foreground" Value="#FFFFFF" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="MinHeight" Value="46" />
+        <Setter Property="Padding" Value="22,0" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#E06A99" />
+        <Setter Property="Foreground" Value="#FFFFFF" />
+    </Style>
+    <Style Selector="Button.primary:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#C24E7B" />
+        <Setter Property="Foreground" Value="#FFFFFF" />
+    </Style>
+    <Style Selector="Button.primary:disabled /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#3A2233" />
+        <Setter Property="Foreground" Value="#9C8494" />
+    </Style>
+
+    <!-- ─── Botón secundario: contorno, se ve como botón aunque no sea el principal ─ -->
+    <Style Selector="Button.secondary">
+        <Setter Property="Background" Value="#1E1A28" />
+        <Setter Property="BorderBrush" Value="#3D3552" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="#EDE9F5" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="MinHeight" Value="44" />
+        <Setter Property="Padding" Value="16,0" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.secondary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#262033" />
+        <Setter Property="BorderBrush" Value="#4A4160" />
+        <Setter Property="Foreground" Value="#FFFFFF" />
+    </Style>
+    <Style Selector="Button.secondary:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#2E2840" />
+    </Style>
+
+    <!-- ─── Botón terciario: chico, junto a una pregunta ("¿Aún no tienes cuenta?") ─ -->
+    <Style Selector="Button.tertiary">
+        <Setter Property="Background" Value="#2A1C27" />
+        <Setter Property="BorderBrush" Value="#5A3050" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="#F7D3E2" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="MinHeight" Value="32" />
+        <Setter Property="Padding" Value="14,0" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.tertiary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#3A2233" />
+        <Setter Property="BorderBrush" Value="#D65A8B" />
+        <Setter Property="Foreground" Value="#FFFFFF" />
+    </Style>
+
+    <!-- ─── Botón de ícono dentro de un campo ───────────────────────────── -->
+    <Style Selector="Button.field-icon">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Width" Value="34" />
+        <Setter Property="Height" Value="34" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Foreground" Value="#8E86A0" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.field-icon:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#262033" />
+        <Setter Property="Foreground" Value="#EDE9F5" />
+    </Style>
+
+    <!-- ─── Campos ──────────────────────────────────────────────────────── -->
+    <Style Selector="TextBlock.field-label">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="#A39BB5" />
+    </Style>
+    <Style Selector="TextBox.field">
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="MinHeight" Value="44" />
+        <Setter Property="Padding" Value="12,0" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="FontSize" Value="14" />
+    </Style>
+    <!-- Campo con error: borde rojo también con el foco -->
+    <Style Selector="TextBox.field.invalid">
+        <Setter Property="BorderBrush" Value="#E0656B" />
+    </Style>
+    <Style Selector="TextBox.field.invalid:focus /template/ Border#PART_BorderElement">
+        <Setter Property="BorderBrush" Value="#E0656B" />
+    </Style>
+    <Style Selector="TextBlock.field-error">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="#F0898D" />
+    </Style>
+
+    <!-- ─── Avisos (no son botones: ícono, fondo y borde propios) ───────── -->
+    <Style Selector="Border.banner">
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="14,10,8,10" />
+    </Style>
+    <Style Selector="Border.banner.info">
+        <Setter Property="Background" Value="#1A4FB3AC" />
+        <Setter Property="BorderBrush" Value="#594FB3AC" />
+    </Style>
+    <Style Selector="Border.banner.error">
+        <Setter Property="Background" Value="#1AE0656B" />
+        <Setter Property="BorderBrush" Value="#66E0656B" />
+    </Style>
+
+    <!-- ─── Factores del login: el contenido se difumina y aparece "Yes!" ─ -->
+    <Style Selector="Border.factor">
+        <Setter Property="Background" Value="#1E1A28" />
+        <Setter Property="BorderBrush" Value="#2E2840" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Padding" Value="14,12" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="BorderBrush" Duration="0:0:0.3" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <!-- Esperando la huella: borde verde azulado -->
+    <Style Selector="Border.factor.waiting">
+        <Setter Property="BorderBrush" Value="#4FB3AC" />
+    </Style>
+    <Style Selector="Border.factor.accepted">
+        <Setter Property="BorderBrush" Value="#D65A8B" />
+    </Style>
+
+    <Style Selector="Grid.factor-content">
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="0:0:0.35" />
+                <EffectTransition Property="Effect" Duration="0:0:0.35" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Grid.factor-content.accepted">
+        <Setter Property="Opacity" Value="0.3" />
+        <Setter Property="Effect">
+            <BlurEffect Radius="6" />
+        </Setter>
+    </Style>
+
+    <Style Selector="TextBlock.yes">
+        <Setter Property="Text" Value="Yes!" />
+        <Setter Property="FontSize" Value="30" />
+        <Setter Property="FontWeight" Value="Black" />
+        <Setter Property="FontStyle" Value="Italic" />
+        <Setter Property="Foreground" Value="#D65A8B" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+        <Setter Property="Opacity" Value="0" />
+        <Setter Property="RenderTransform" Value="scale(0.5) rotate(-8deg)" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="0:0:0.25" />
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.4" Easing="BackEaseOut" />
+            </Transitions>
+        </Setter>
+
+        <Setter Property="Padding" Value="12,4,16,4" />
+        <Setter Property="ClipToBounds" Value="False" />
+        <!-- probando brillo rosa suave alrededor del Yes! -->
+        <Setter Property="Effect">
+            <DropShadowEffect Color="#D65A8B" BlurRadius="14" OffsetX="0" OffsetY="0" Opacity="0.55" />
+        </Setter>
+    </Style>
+    <Style Selector="TextBlock.yes.accepted">
+        <Setter Property="Opacity" Value="1" />
+        <Setter Property="RenderTransform" Value="scale(1) rotate(-8deg)" />
+    </Style>
+</Styles>

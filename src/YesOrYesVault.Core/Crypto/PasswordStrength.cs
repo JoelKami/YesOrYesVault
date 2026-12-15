@@ -13,6 +13,12 @@ public sealed record PasswordStrengthResult(int Score, string Label, string Deta
 /// </summary>
 public static class PasswordStrength
 {
+    /// <summary>Detalle cuando la contraseña contiene una palabra o secuencia común.</summary>
+    public const string CommonWordDetail = "contiene una palabra o secuencia común";
+
+    /// <summary>Detalle cuando tiene 3 o más caracteres iguales seguidos.</summary>
+    public const string RepeatedDetail = "tiene caracteres repetidos";
+
     // Palabras y secuencias muy usadas (se comparan en minúsculas y con los cambios típicos 4→a, 0→o…)
     private static readonly string[] CommonFragments =
     [
@@ -38,13 +44,13 @@ public static class PasswordStrength
         if (CommonFragments.Any(normalized.Contains))
         {
             bits -= 25;
-            problem = "contiene una palabra o secuencia común";
+            problem = CommonWordDetail;
         }
 
         if (HasRun(password, 3))
         {
             bits -= 10;
-            problem ??= "tiene caracteres repetidos";
+            problem ??= RepeatedDetail;
         }
 
         if (password.Length < 10) problem ??= "es muy corta";

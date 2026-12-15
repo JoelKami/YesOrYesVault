@@ -127,7 +127,12 @@ public sealed class AccountService
     // Inicio de sesión
     // ═════════════════════════════════════════════════════════════════════════
 
-    public async Task<LoginResult> LoginAsync(string email, string password, CancellationToken ct = default)
+    /// <param name="progress">
+    /// Avisa cuando la contraseña fue aceptada (antes de pedir la huella) y cuando la huella abrió la llave,
+    /// para que la pantalla lo muestre en cada paso.
+    /// </param>
+    public async Task<LoginResult> LoginAsync(
+        string email, string password, IProgress<LoginStage>? progress = null, CancellationToken ct = default)
     {
         email = email.Trim();
         var master = await MasterKeyDerivation.DeriveAsync(password, email, ct: ct);
@@ -135,6 +140,7 @@ public sealed class AccountService
         try
         {
             await _auth.SignInAsync(email, master.AuthKey, ct);
+            progress?.Report(LoginStage.PasswordAccepted); // Firebase aceptó la AuthKey: la contraseña es correcta
 
             if (!await _auth.IsEmailVerifiedAsync(ct))
                 return new LoginResult(LoginStatus.EmailNotVerified, Context: context);
@@ -178,6 +184,8 @@ public sealed class AccountService
             {
                 CryptographicOperations.ZeroMemory(secret);
             }
+
+            progress?.Report(LoginStage.FingerprintAccepted); // la huella abrió la llave privada
 
             try
             {
@@ -371,4 +379,14 @@ public sealed class AccountService
             ["fecha_creacion"] = DateTimeOffset.UtcNow
         }, ct);
     }
+}
+
+/// <summary>Pasos del inicio de sesión que se le avisan a la pantalla.</summary>
+public enum LoginStage
+{
+    /// <summary>La contraseña maestra es correcta (Firebase aceptó la AuthKey derivada).</summary>
+    PasswordAccepted,
+
+    /// <summary>La huella firmó el reto y con eso se abrió la llave privada de este equipo.</summary>
+    FingerprintAccepted
 }
