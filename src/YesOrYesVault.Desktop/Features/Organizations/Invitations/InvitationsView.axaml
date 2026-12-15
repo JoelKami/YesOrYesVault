@@ -23,7 +23,7 @@
                     <TextBlock FontWeight="SemiBold" Text="Nueva invitación" />
 
                     <TextBlock Classes="label" Text="Para un correo específico (opcional)" />
-                    <TextBox PlaceholderText="yab@correo.com · vacío = código abierto" Text="{Binding EmailDestino}" />
+                    <TextBox PlaceholderText="yabne@correo.com · vacío = código abierto" Text="{Binding EmailDestino}" />
                     <TextBlock Classes="hint" Text="Con correo, solo esa cuenta puede usarlo y es de un solo uso."
                                IsVisible="{Binding IsForSpecificEmail}" />
 

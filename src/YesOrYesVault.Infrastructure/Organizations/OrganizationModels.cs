@@ -1,9 +1,12 @@
 namespace YesOrYesVault.Infrastructure.Organizations;
 
-/// <summary>Organización del usuario (para el selector), con su rol en ella.</summary>
-public sealed record OrgSummary(string Id, string Name, string Rol)
+/// <summary>Organización del usuario (para el selector), con su rol en ella y quién la creó.</summary>
+public sealed record OrgSummary(string Id, string Name, string Rol, string CreatorUid)
 {
     public bool IsAdmin => Rol == OrgRoles.Admin;
+
+    /// <summary>Solo quien creó la organización puede eliminarla, y no se le puede quitar ni degradar.</summary>
+    public bool IsCreatedBy(string uid) => CreatorUid == uid;
 
     public string RoleLabel => IsAdmin ? "Administrador" : "Miembro";
 }

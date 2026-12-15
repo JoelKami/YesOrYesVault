@@ -170,8 +170,10 @@ public sealed class VaultService
     /// sobres nuevos solo para quienes se quedan. Así, aunque el miembro removido haya guardado
     /// la clave vieja, no puede leer lo que se agregue después. Todo va en un solo commit atómico.
     /// </summary>
+    /// <param name="removingFromOrganization">true cuando se quita al miembro de toda la organización.</param>
     public async Task RemoveMemberAsync(
-        VaultSession admin, string orgId, string vaultId, string memberUid, CancellationToken ct = default)
+        VaultSession admin, string orgId, string vaultId, string memberUid,
+        bool removingFromOrganization = false, CancellationToken ct = default)
     {
         if (memberUid == admin.Uid)
             throw new AccountException("No es posible quitarse a uno mismo de una bóveda.");
@@ -179,6 +181,11 @@ public sealed class VaultService
         string path = FirestorePaths.BovedaCompartida(orgId, vaultId);
         string scope = VaultAad.SharedScope(orgId, vaultId);
         var doc = await _db.GetAsync(path, ct) ?? throw new AccountException("La bóveda ya no existe.");
+
+        // Quien la creó es quien puede eliminarla: quitarlo solo se permite al sacarlo de la organización
+        // (entonces la bóveda la puede eliminar quien creó la organización).
+        if (!removingFromOrganization && doc.GetString("creador_uid") == memberUid)
+            throw new AccountException("A quien creó la bóveda no se le puede quitar de ella.");
 
         var currentMembers = doc.GetStringList("miembros");
         var remaining = currentMembers.Where(uid => uid != memberUid).ToList();
@@ -226,8 +233,108 @@ public sealed class VaultService
     }
 
     // ═════════════════════════════════════════════════════════════════════════
+    // Renombrar y eliminar
+    // ═════════════════════════════════════════════════════════════════════════
+
+    /// <summary>
+    /// Cambia el nombre: se descifra la clave con el sobre propio y se vuelve a cifrar solo el nombre.
+    /// Las reglas lo permiten a admins que sean miembros de la bóveda.
+    /// </summary>
+    public async Task RenameSharedVaultAsync(
+        VaultSession admin, string orgId, string vaultId, string newName, CancellationToken ct = default)
+    {
+        newName = newName.Trim();
+        if (newName.Length is 0 or > 80) throw new AccountException("El nombre debe tener entre 1 y 80 caracteres.");
+
+        string path = FirestorePaths.BovedaCompartida(orgId, vaultId);
+        string scope = VaultAad.SharedScope(orgId, vaultId);
+        var doc = await _db.GetAsync(path, ct) ?? throw new AccountException("La bóveda ya no existe.");
+
+        using var key = OpenEnvelope(doc, admin);
+        var encryptedName = VaultItemCipher.Encrypt(new VaultInfoData(newName), key, VaultAad.VaultInfo(scope));
+
+        await _db.UpdateAsync(path, new Dictionary<string, object?>
+        {
+            ["nombre_cifrado"] = EncryptedPayloadMapper.ToMap(encryptedName)
+        }, ct);
+    }
+
+    /// <summary>
+    /// Elimina la bóveda con todo su contenido, para todos sus miembros. Solo quien la creó
+    /// (o quien creó la organización). Es irreversible: el contenido no se puede recuperar.
+    /// También limpia las concesiones pendientes y las invitaciones que la incluían.
+    /// </summary>
+    public async Task DeleteSharedVaultAsync(
+        VaultSession session, string orgId, string vaultId, CancellationToken ct = default)
+    {
+        var doc = await _db.GetAsync(FirestorePaths.BovedaCompartida(orgId, vaultId), ct);
+        if (doc is null) return; // ya no existe
+
+        string? orgCreator = (await _db.GetAsync(FirestorePaths.Org(orgId), ct))?.GetString("creado_por");
+        if (doc.GetString("creador_uid") != session.Uid && orgCreator != session.Uid)
+            throw new AccountException("Solo quien creó la bóveda puede eliminarla.");
+
+        await DeleteVaultTreeAsync(orgId, vaultId, ct);
+
+        // Limpieza de referencias. No es crítica: si las reglas no la permiten (p. ej. quien la creó
+        // ya no es admin), las concesiones huérfanas las borra el siguiente admin al abrir la org.
+        await TryAsync(async () =>
+        {
+            var grants = await _db.QueryEqualAsync(FirestorePaths.Org(orgId), "concesiones", "boveda_id", vaultId, ct);
+            await _db.CommitInChunksAsync(grants
+                .Select(g => (FirestoreWrite)new FirestoreWrite.Delete($"{FirestorePaths.Concesiones(orgId)}/{g.Id}"))
+                .ToList(), ct);
+        });
+
+        await TryAsync(async () =>
+        {
+            var invitations = await _db.QueryEqualAsync("", FirestorePaths.InvitacionesCollection, "org_id", orgId, ct);
+            await _db.CommitInChunksAsync(invitations
+                .Where(inv => inv.GetStringList("bovedas").Contains(vaultId))
+                .Select(inv => (FirestoreWrite)new FirestoreWrite.Set(
+                    FirestorePaths.Invitacion(inv.Id), new Dictionary<string, object?>())
+                {
+                    UpdateMask = [],
+                    ArrayRemoves = [new ArrayRemove("bovedas", [vaultId])],
+                    MustExist = true
+                })
+                .ToList(), ct);
+        });
+    }
+
+    /// <summary>
+    /// Borra categorías, credenciales y el documento de la bóveda. Firestore no borra subcolecciones
+    /// en cascada, así que van primero (en lotes de 500) y el documento al final: si algo falla
+    /// a medias, la bóveda sigue existiendo y se puede reintentar.
+    /// </summary>
+    internal async Task DeleteVaultTreeAsync(string orgId, string vaultId, CancellationToken ct)
+    {
+        string path = FirestorePaths.BovedaCompartida(orgId, vaultId);
+        var writes = new List<FirestoreWrite>();
+
+        foreach (string collection in new[] { "credenciales", "categorias" })
+            writes.AddRange((await _db.ListAsync($"{path}/{collection}", ct))
+                .Select(item => new FirestoreWrite.Delete($"{path}/{collection}/{item.Id}")));
+
+        writes.Add(new FirestoreWrite.Delete(path));
+        await _db.CommitInChunksAsync(writes, ct);
+    }
+
+    // ═════════════════════════════════════════════════════════════════════════
     // Internos
     // ═════════════════════════════════════════════════════════════════════════
+
+    private static async Task TryAsync(Func<Task> action)
+    {
+        try
+        {
+            await action();
+        }
+        catch (FirestoreException)
+        {
+            // limpieza oportunista
+        }
+    }
 
     private async Task ReEncryptCollectionAsync(
         string vaultPath, string collection, Func<string, string> aadFor,

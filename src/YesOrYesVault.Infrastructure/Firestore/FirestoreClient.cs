@@ -164,6 +164,18 @@ public sealed class FirestoreClient
         await EnsureSuccessAsync(response, ct);
     }
 
+    /// <summary>
+    /// Aplica muchas escrituras en lotes de hasta 500 (el límite de un commit).
+    /// Cada lote es atómico, pero el conjunto NO: si un lote falla, los anteriores ya se aplicaron.
+    /// Sirve para borrados grandes que se pueden reintentar.
+    /// </summary>
+    public async Task CommitInChunksAsync(IReadOnlyList<FirestoreWrite> writes, CancellationToken ct = default)
+    {
+        const int maxWritesPerCommit = 500;
+        for (int i = 0; i < writes.Count; i += maxWritesPerCommit)
+            await CommitAsync(writes.Skip(i).Take(maxWritesPerCommit), ct);
+    }
+
     private JsonObject ToJson(FirestoreWrite write)
     {
         switch (write)

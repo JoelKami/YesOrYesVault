@@ -58,10 +58,19 @@ public sealed class OrganizationService
                 continue;
             }
 
+            // El nombre se lee de la org (puede haberse renombrado); el del índice es respaldo
+            var orgDoc = await _db.GetAsync(FirestorePaths.Org(orgId), ct);
+            if (orgDoc is null)
+            {
+                await TryDeleteAsync(FirestorePaths.Membresia(session.Uid, orgId), ct);
+                continue;
+            }
+
             orgs.Add(new OrgSummary(
                 orgId,
-                membership.GetString("nombre_org") ?? "Organización",
-                member.GetString("rol") ?? OrgRoles.Member));
+                orgDoc.GetString("nombre") ?? membership.GetString("nombre_org") ?? "Organización",
+                member.GetString("rol") ?? OrgRoles.Member,
+                orgDoc.GetString("creado_por") ?? ""));
         }
 
         return orgs.OrderBy(o => o.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
@@ -100,7 +109,7 @@ public sealed class OrganizationService
         ], ct);
 
         await _vaults.CreateSharedVaultAsync(session, orgId, "General", ct);
-        return new OrgSummary(orgId, name, OrgRoles.Admin);
+        return new OrgSummary(orgId, name, OrgRoles.Admin, session.Uid);
     }
 
     // ═════════════════════════════════════════════════════════════════════════
@@ -121,6 +130,8 @@ public sealed class OrganizationService
     public async Task SetRoleAsync(VaultSession admin, string orgId, string uid, string rol, CancellationToken ct = default)
     {
         if (uid == admin.Uid) throw new AccountException("No es posible cambiar el rol propio.");
+        if (await GetCreatorUidAsync(orgId, ct) == uid)
+            throw new AccountException("A quien creó la organización no se le puede cambiar el rol.");
 
         if (rol == OrgRoles.Member)
         {
@@ -140,6 +151,8 @@ public sealed class OrganizationService
         VaultSession admin, string orgId, string uid, CancellationToken ct = default)
     {
         if (uid == admin.Uid) throw new AccountException("No es posible quitarse a uno mismo de la organización.");
+        if (await GetCreatorUidAsync(orgId, ct) == uid)
+            throw new AccountException("A quien creó la organización no se le puede quitar.");
 
         // Bóvedas visibles para el admin donde también está el miembro → rotar
         var adminVaults = await _db.QueryArrayContainsAsync(
@@ -148,7 +161,7 @@ public sealed class OrganizationService
         int rotated = 0;
         foreach (var vault in adminVaults.Where(v => v.GetStringList("miembros").Contains(uid)))
         {
-            await _vaults.RemoveMemberAsync(admin, orgId, vault.Id, uid, ct);
+            await _vaults.RemoveMemberAsync(admin, orgId, vault.Id, uid, removingFromOrganization: true, ct: ct);
             rotated++;
         }
 
@@ -279,7 +292,9 @@ public sealed class OrganizationService
             throw new AccountException("El código ya no es válido (caducó, se agotó o alguien lo usó al mismo tiempo). Hay que pedir uno nuevo.");
         }
 
-        return new OrgSummary(orgId, invitation.OrgName, rol);
+        var org = await _db.GetAsync(FirestorePaths.Org(orgId), ct);
+        return new OrgSummary(
+            orgId, org?.GetString("nombre") ?? invitation.OrgName, rol, org?.GetString("creado_por") ?? "");
     }
 
     // ═════════════════════════════════════════════════════════════════════════
@@ -323,9 +338,14 @@ public sealed class OrganizationService
             {
                 vaultMembers = await _vaults.GetMemberUidsAsync(orgId, vaultId, ct);
             }
-            catch (Exception e) when (e is AccountException or FirestoreException)
+            catch (AccountException)
             {
-                continue; // la bóveda no existe o este admin no puede leerla
+                await TryDeleteAsync(grantPath, ct); // la bóveda ya no existe (fue eliminada)
+                continue;
+            }
+            catch (FirestoreException)
+            {
+                continue; // este admin no puede leerla: la cumplirá otro
             }
 
             if (!vaultMembers.Contains(admin.Uid)) continue;    // sin clave: lo cumplirá otro admin
@@ -341,8 +361,87 @@ public sealed class OrganizationService
     }
 
     // ═════════════════════════════════════════════════════════════════════════
+    // Renombrar y eliminar la organización
+    // ═════════════════════════════════════════════════════════════════════════
+
+    /// <summary>Cambia el nombre (cualquier admin). También se actualiza en las invitaciones vigentes.</summary>
+    public async Task<OrgSummary> RenameOrganizationAsync(
+        VaultSession admin, OrgSummary org, string newName, CancellationToken ct = default)
+    {
+        newName = newName.Trim();
+        if (newName.Length is 0 or > 80) throw new AccountException("El nombre debe tener entre 1 y 80 caracteres.");
+        if (newName == org.Name) return org;
+
+        await _db.UpdateAsync(FirestorePaths.Org(org.Id), new Dictionary<string, object?> { ["nombre"] = newName }, ct);
+
+        // Las invitaciones guardan una copia del nombre para mostrarla antes de unirse
+        try
+        {
+            var invitations = await _db.QueryEqualAsync("", FirestorePaths.InvitacionesCollection, "org_id", org.Id, ct);
+            var writes = invitations.Select(inv => (FirestoreWrite)new FirestoreWrite.Set(
+                FirestorePaths.Invitacion(inv.Id), new Dictionary<string, object?> { ["nombre_org"] = newName })
+            {
+                UpdateMask = ["nombre_org"],
+                MustExist = true
+            }).ToList();
+            await _db.CommitInChunksAsync(writes, ct);
+        }
+        catch (FirestoreException)
+        {
+            // no es crítico: solo afecta el nombre que se ve en la vista previa del código
+        }
+
+        return org with { Name = newName };
+    }
+
+    /// <summary>
+    /// Elimina la organización completa: bóvedas compartidas (con sus categorías y credenciales),
+    /// concesiones, invitaciones, miembros e índices de membresía. Solo quien la creó.
+    ///
+    /// No es atómico (puede pasar de 500 escrituras), así que va de adentro hacia afuera y el documento
+    /// de la org se borra al final: si algo falla a medias, la org sigue existiendo y se puede reintentar.
+    /// </summary>
+    public async Task DeleteOrganizationAsync(VaultSession session, OrgSummary org, CancellationToken ct = default)
+    {
+        if (await GetCreatorUidAsync(org.Id, ct) != session.Uid)
+            throw new AccountException("Solo quien creó la organización puede eliminarla.");
+
+        // 1. Bóvedas (todas, incluso donde el creador no es miembro: las reglas se lo permiten)
+        foreach (var vault in await _db.ListAsync($"{FirestorePaths.Org(org.Id)}/{FirestorePaths.BovedasCompartidasCollection}", ct))
+            await _vaults.DeleteVaultTreeAsync(org.Id, vault.Id, ct);
+
+        // 2. Concesiones pendientes e invitaciones
+        var writes = new List<FirestoreWrite>();
+        writes.AddRange((await _db.ListAsync(FirestorePaths.Concesiones(org.Id), ct))
+            .Select(g => new FirestoreWrite.Delete($"{FirestorePaths.Concesiones(org.Id)}/{g.Id}")));
+        writes.AddRange((await _db.QueryEqualAsync("", FirestorePaths.InvitacionesCollection, "org_id", org.Id, ct))
+            .Select(inv => new FirestoreWrite.Delete(FirestorePaths.Invitacion(inv.Id))));
+
+        // 3. Los demás miembros y sus índices de membresía
+        foreach (var member in await _db.ListAsync(FirestorePaths.Miembros(org.Id), ct))
+        {
+            if (member.Id == session.Uid) continue;
+            writes.Add(new FirestoreWrite.Delete(FirestorePaths.Miembro(org.Id, member.Id)));
+            writes.Add(new FirestoreWrite.Delete(FirestorePaths.Membresia(member.Id, org.Id)));
+        }
+
+        await _db.CommitInChunksAsync(writes, ct);
+
+        // 4. Al final, en un solo commit: la membresía propia y la org (las reglas lo exigen juntos)
+        await _db.CommitAsync(
+        [
+            new FirestoreWrite.Delete(FirestorePaths.Membresia(session.Uid, org.Id)),
+            new FirestoreWrite.Delete(FirestorePaths.Miembro(org.Id, session.Uid)),
+            new FirestoreWrite.Delete(FirestorePaths.Org(org.Id))
+        ], ct);
+    }
+
+    // ═════════════════════════════════════════════════════════════════════════
     // Internos
     // ═════════════════════════════════════════════════════════════════════════
+
+    private async Task<string?> GetCreatorUidAsync(string orgId, CancellationToken ct) =>
+        (await _db.GetAsync(FirestorePaths.Org(orgId), ct))?.GetString("creado_por");
 
     private async Task<FirestoreDocument> RequireProfileAsync(VaultSession session, CancellationToken ct) =>
         await _db.GetAsync(FirestorePaths.Usuario(session.Uid), ct)

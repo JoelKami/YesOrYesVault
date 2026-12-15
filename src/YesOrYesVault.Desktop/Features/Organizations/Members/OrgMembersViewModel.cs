@@ -34,7 +34,7 @@ public partial class OrgMembersViewModel : ViewModelBase
 
         Rows.Clear();
         foreach (var member in members)
-            Rows.Add(new OrgMemberRow(member, member.Uid == _session.Uid, ToggleRoleAsync, RemoveAsync));
+            Rows.Add(new OrgMemberRow(member, member.Uid == _session.Uid, _org.IsCreatedBy(member.Uid), ToggleRoleAsync, RemoveAsync));
     }, busyMessage: "Cargando miembros…");
 
     [RelayCommand]
@@ -64,10 +64,13 @@ public partial class OrgMemberRow : ObservableObject
     private readonly Func<OrgMemberRow, Task> _toggleRole;
     private readonly Func<OrgMemberRow, Task> _remove;
 
-    public OrgMemberRow(OrgMember member, bool isSelf, Func<OrgMemberRow, Task> toggleRole, Func<OrgMemberRow, Task> remove)
+    public OrgMemberRow(
+        OrgMember member, bool isSelf, bool isOrgCreator,
+        Func<OrgMemberRow, Task> toggleRole, Func<OrgMemberRow, Task> remove)
     {
         Member = member;
         IsSelf = isSelf;
+        IsOrgCreator = isOrgCreator;
         _toggleRole = toggleRole;
         _remove = remove;
         Rol = member.Rol;
@@ -77,12 +80,15 @@ public partial class OrgMemberRow : ObservableObject
 
     public bool IsSelf { get; }
 
+    /// <summary>A quien creó la organización no se le puede quitar ni cambiar el rol.</summary>
+    public bool IsOrgCreator { get; }
+
     public string Name => IsSelf ? $"{Member.NombreCompleto} (tú)" : Member.NombreCompleto;
 
     public string Email => Member.Email;
 
-    /// <summary>Las reglas no permiten que un admin se modifique ni se quite a sí mismo.</summary>
-    public bool CanEdit => !IsSelf;
+    /// <summary>Las reglas no permiten modificarse a uno mismo ni tocar a quien creó la organización.</summary>
+    public bool CanEdit => !IsSelf && !IsOrgCreator;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsAdmin), nameof(RoleText), nameof(ToggleRoleText))]
@@ -90,7 +96,7 @@ public partial class OrgMemberRow : ObservableObject
 
     public bool IsAdmin => Rol == OrgRoles.Admin;
 
-    public string RoleText => IsAdmin ? "Administrador" : "Miembro";
+    public string RoleText => IsOrgCreator ? "Creador" : IsAdmin ? "Administrador" : "Miembro";
 
     public string ToggleRoleText => IsAdmin ? "Quitar admin" : "Hacer admin";
 
