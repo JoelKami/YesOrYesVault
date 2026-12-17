@@ -7,6 +7,7 @@ using YesOrYesVault.Desktop.Features.Organizations.Join;
 using YesOrYesVault.Desktop.Features.Organizations.Members;
 using YesOrYesVault.Desktop.Features.Organizations.Settings;
 using YesOrYesVault.Desktop.Features.Organizations.Welcome;
+using YesOrYesVault.Desktop.Features.Profile;
 using YesOrYesVault.Desktop.Features.Vault.CreateShared;
 using YesOrYesVault.Desktop.Features.Vault.Items;
 using YesOrYesVault.Desktop.Features.Vault.Members;
@@ -30,6 +31,7 @@ public partial class VaultWorkspaceViewModel : ViewModelBase, ISessionPage
     private readonly AccountService _account;
     private readonly VaultService _vaults;
     private readonly OrganizationService _organizations;
+    private readonly ProfileService _profiles;
     private readonly ClipboardService _clipboard;
     private readonly DialogService _dialogs;
     private readonly LocalPreferencesStore _preferences;
@@ -39,13 +41,14 @@ public partial class VaultWorkspaceViewModel : ViewModelBase, ISessionPage
     private bool _suppressOrgSelection;
 
     public VaultWorkspaceViewModel(
-        AccountService account, VaultService vaults, OrganizationService organizations,
+        AccountService account, VaultService vaults, OrganizationService organizations, ProfileService profiles,
         ClipboardService clipboard, DialogService dialogs, LocalPreferencesStore preferences,
         INavigator nav, VaultSession session)
     {
         _account = account;
         _vaults = vaults;
         _organizations = organizations;
+        _profiles = profiles;
         _clipboard = clipboard;
         _dialogs = dialogs;
         _preferences = preferences;
@@ -221,6 +224,19 @@ public partial class VaultWorkspaceViewModel : ViewModelBase, ISessionPage
                 InfoMessage = $"Ya es parte de “{joined.Name}”.";
             }, busyMessage: "Abriendo la organización…"),
             onCancel: BackFromOrganizationForm);
+    }
+
+    /// <summary>Perfil del usuario: se abre al hacer clic en el nombre de la barra lateral.</summary>
+    [RelayCommand]
+    private void ShowProfile()
+    {
+        ClosePage();
+        SelectVault(null);
+        var page = new ProfileViewModel(
+            _profiles, _dialogs, _session, Organizations.ToList(),
+            onNameChanged: () => OnPropertyChanged(nameof(Greeting)));
+        CurrentPage = page;
+        _ = page.LoadAsync();
     }
 
     [RelayCommand]

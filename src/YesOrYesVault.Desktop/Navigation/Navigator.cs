@@ -25,10 +25,12 @@ public sealed class Navigator : INavigator
     private readonly ClipboardService _clipboard;
     private readonly DialogService _dialogs;
     private readonly LocalPreferencesStore _preferences;
+    private readonly ProfileService _profiles;
 
     public Navigator(
         ShellViewModel shell, AccountService account, VaultService vaults, OrganizationService organizations,
-        ClipboardService clipboard, DialogService dialogs, LocalPreferencesStore preferences)
+        ClipboardService clipboard, DialogService dialogs, LocalPreferencesStore preferences,
+        ProfileService profiles)
     {
         _shell = shell;
         _account = account;
@@ -37,6 +39,7 @@ public sealed class Navigator : INavigator
         _clipboard = clipboard;
         _dialogs = dialogs;
         _preferences = preferences;
+        _profiles = profiles;
     }
 
     public void GoToLogin(string? info = null) =>
@@ -60,7 +63,7 @@ public sealed class Navigator : INavigator
 
     public void GoToHome(VaultSession session) =>
         _shell.CurrentPage = new VaultWorkspaceViewModel(
-            _account, _vaults, _organizations, _clipboard, _dialogs, _preferences, this, session);
+            _account, _vaults, _organizations, _profiles, _clipboard, _dialogs, _preferences, this, session);
 
     public void GoToLoginResult(LoginResult result, string email)
     {
