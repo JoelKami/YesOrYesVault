@@ -145,7 +145,7 @@ public partial class VaultWorkspaceViewModel : ViewModelBase, ISessionPage
                 SelectVault(summary);
                 await OpenSharedCoreAsync(summary);
             }),
-            onCancel: () => _ = RunAsync(OpenPersonalCoreAsync));
+            onCancel: () => _ = RunAsync(OpenDefaultSharedOrPersonalAsync, busyMessage: "Abriendo la bóveda…"));
     }
 
     [RelayCommand]
@@ -279,7 +279,7 @@ public partial class VaultWorkspaceViewModel : ViewModelBase, ISessionPage
         ClosePage();
         var vault = await _vaults.OpenSharedVaultAsync(_session, org.Id, summary.Id);
         Action? manageMembers = org.IsAdmin ? () => ShowVaultMembers(org, summary, vault.Name) : null;
-        var page = new VaultItemsViewModel(vault, _clipboard, _dialogs, manageMembers);
+        var page = new VaultItemsViewModel(vault, _clipboard, _dialogs, manageMembers, org.Name);
         CurrentPage = page;
         await page.LoadAsync();
     }

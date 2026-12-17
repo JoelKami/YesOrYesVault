@@ -114,4 +114,9 @@ public static class Icons
     public static readonly Geometry Users = Geometry.Parse(
         "M9,3 A4,4 0 1 1 9,11 A4,4 0 1 1 9,3 Z M2,21 V19 A4,4 0 0 1 6,15 H12 A4,4 0 0 1 16,19 V21 " +
         "M16,3.2 A4,4 0 0 1 16,10.8 M22,21 V19 A4,4 0 0 0 19,15.2");
+
+    /// <summary>Edificio: organización.</summary>
+    public static readonly Geometry Building = Geometry.Parse(
+        "M4,21 V5 A2,2 0 0 1 6,3 H14 A2,2 0 0 1 16,5 V21 M16,9 H18 A2,2 0 0 1 20,11 V21 " +
+        "M2,21 H22 M8,7 H12 M8,11 H12 M8,15 H12");
 }

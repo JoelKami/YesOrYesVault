@@ -28,12 +28,13 @@ public partial class VaultItemsViewModel : ViewModelBase, IDisposable
 
     /// <param name="onManageMembers">Solo para bóvedas compartidas abiertas por un admin; null oculta el botón.</param>
     public VaultItemsViewModel(
-        OpenedVault vault, ClipboardService clipboard, DialogService dialogs, Action? onManageMembers = null)
+        OpenedVault vault, ClipboardService clipboard, DialogService dialogs, Action? onManageMembers = null, string? organizationName = null)
     {
         _vault = vault;
         _clipboard = clipboard;
         _dialogs = dialogs;
         _onManageMembers = onManageMembers;
+        OrganizationName = organizationName;
         SearchText = "";
         CategorySearch = "";
     }
@@ -41,6 +42,10 @@ public partial class VaultItemsViewModel : ViewModelBase, IDisposable
     public string VaultName => _vault.Name;
 
     public string VaultKind => _vault.IsShared ? "Bóveda compartida" : "Bóveda personal";
+
+    /// <summary>Se muestra encima del nombre de la bóveda, solo en las compartidas.</summary>
+    public string? OrganizationName { get; }
+    public bool HasOrganization => !string.IsNullOrEmpty(OrganizationName);
 
     public bool CanManageMembers => _onManageMembers is not null;
 
