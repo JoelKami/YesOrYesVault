@@ -201,7 +201,7 @@ public partial class VaultWorkspaceViewModel : ViewModelBase, ISessionPage
             onCreated: created => _ = RunAsync(async () =>
             {
                 await LoadOrganizationsAsync(created.Id);
-                await OpenFirstSharedOrPersonalAsync();
+                await OpenDefaultSharedOrPersonalAsync();
                 InfoMessage = $"Organización “{created.Name}” creada. Las invitaciones se generan desde Administración.";
             }, busyMessage: "Abriendo la organización…"),
             onCancel: BackFromOrganizationForm);
@@ -217,7 +217,7 @@ public partial class VaultWorkspaceViewModel : ViewModelBase, ISessionPage
             onJoined: joined => _ = RunAsync(async () =>
             {
                 await LoadOrganizationsAsync(joined.Id);
-                await OpenFirstSharedOrPersonalAsync();
+                await OpenDefaultSharedOrPersonalAsync();
                 InfoMessage = $"Ya es parte de “{joined.Name}”.";
             }, busyMessage: "Abriendo la organización…"),
             onCancel: BackFromOrganizationForm);
@@ -252,10 +252,14 @@ public partial class VaultWorkspaceViewModel : ViewModelBase, ISessionPage
             onSkip: () => _ = RunAsync(OpenPersonalCoreAsync));
     }
 
+    /// <summary>
+    /// Al cancelar crear/unirse se regresa a la organización que estaba seleccionada (su "General"
+    /// o la primera bóveda), para no perder el contexto. Sin organizaciones se vuelve a la bienvenida.
+    /// </summary>
     private void BackFromOrganizationForm()
     {
         if (Organizations.Count == 0) ShowWelcome();
-        else _ = RunAsync(OpenPersonalCoreAsync);
+        else _ = RunAsync(OpenDefaultSharedOrPersonalAsync, busyMessage: "Abriendo la bóveda…");
     }
 
     private async Task OpenPersonalCoreAsync()
@@ -280,17 +284,21 @@ public partial class VaultWorkspaceViewModel : ViewModelBase, ISessionPage
         await page.LoadAsync();
     }
 
-    private async Task OpenFirstSharedOrPersonalAsync()
+    /// <summary>
+    /// Abre la bóveda "General" de la organización seleccionada; si no existe (p. ej. fue renombrada
+    /// o no se tiene acceso), la primera compartida; si no hay ninguna, la personal.
+    /// </summary>
+    private async Task OpenDefaultSharedOrPersonalAsync()
     {
-        var first = SharedVaults.FirstOrDefault();
-        if (first is null)
+        var target = SharedVaults.FirstOrDefault(v => v.Name == "General") ?? SharedVaults.FirstOrDefault();
+        if (target is null)
         {
             await OpenPersonalCoreAsync();
             return;
         }
 
-        SelectVault(first);
-        await OpenSharedCoreAsync(first);
+        SelectVault(target);
+        await OpenSharedCoreAsync(target);
     }
 
     private void ShowVaultMembers(OrgSummary org, SharedVaultSummary vault, string vaultName)
