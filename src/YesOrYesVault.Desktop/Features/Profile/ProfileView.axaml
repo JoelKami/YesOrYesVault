@@ -70,8 +70,10 @@
     <!-- Contenido con scroll · versión fija abajo · avisos -->
     <Grid RowDefinitions="*,Auto,Auto" Margin="24,20,24,16">
 
-        <ScrollViewer>
-            <StackPanel Spacing="10">
+        <!-- Sin barra visible: si hay contenido arriba o abajo aparece un chevrón para desplazarse -->
+        <Grid>
+        <ScrollViewer x:Name="ContentScroll" VerticalScrollBarVisibility="Hidden">
+            <StackPanel Spacing="10" Margin="0,0,0,12">
 
                 <!-- Encabezado: iniciales, nombre, correo y antigüedad -->
                 <StackPanel Orientation="Horizontal" Spacing="16" Margin="0,0,0,8">
@@ -200,8 +202,10 @@
 
                                 <Grid ColumnDefinitions="Auto,170,*,Auto" Margin="16,10" MinHeight="36">
                                     <controls:StrokeIcon Classes="profile-icon" Data="{x:Static controls:Icons.Key}" />
-                                    <TextBlock Grid.Column="1" Classes="profile-key" Text="Código de recuperación. " />
-                                    <TextBlock Grid.Column="2" Classes="profile-value-muted" Text="Para entrar si pierdes tu equipo" />
+                                    <TextBlock Grid.Column="1" Classes="profile-key">
+                                        <Run Text="Código de" /><LineBreak /><Run Text="recuperación" />
+                                    </TextBlock>
+                                    <TextBlock Grid.Column="2" Classes="profile-value-muted" Text="Para entrar si pierdes tu equipo (o es uno nuevo)" />
                                     <Button Grid.Column="3" Classes="soon" Content="Generar nuevo" />
                                 </Grid>
                             </StackPanel>
@@ -212,6 +216,9 @@
                 </Grid>
             </StackPanel>
         </ScrollViewer>
+
+        <controls:ScrollHints Target="{Binding #ContentScroll}" ScrollStep="160" />
+        </Grid>
 
         <!-- Versión: siempre hasta abajo -->
         <TextBlock Grid.Row="1" HorizontalAlignment="Right" Text="{x:Static shared:AppInfo.Version}" FontSize="11" Foreground="#6E6780"

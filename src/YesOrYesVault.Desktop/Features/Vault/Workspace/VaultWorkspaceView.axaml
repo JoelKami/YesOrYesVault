@@ -7,37 +7,6 @@
              x:Class="YesOrYesVault.Desktop.Features.Vault.Workspace.VaultWorkspaceView"
              x:DataType="vm:VaultWorkspaceViewModel">
 
-    <UserControl.Styles>
-        <!-- Indicadores de scroll de la barra lateral: franja con degradado + chevrón -->
-        <Style Selector="Border.scroll-hint">
-            <Setter Property="Height" Value="34" />
-            <Setter Property="ZIndex" Value="1" />
-        </Style>
-        <Style Selector="Button.scroll-arrow">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="CornerRadius" Value="12" />
-            <Setter Property="Padding" Value="14,4" />
-            <Setter Property="HorizontalAlignment" Value="Center" />
-            <Setter Property="Cursor" Value="Hand" />
-        </Style>
-        <Style Selector="Button.scroll-arrow /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <Style Selector="Button.scroll-arrow:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{StaticResource RowHoverBrush}" />
-        </Style>
-        <Style Selector="Button.scroll-arrow Path">
-            <Setter Property="Stroke" Value="{StaticResource MutedTextBrush}" />
-            <Setter Property="StrokeThickness" Value="2" />
-            <Setter Property="StrokeLineCap" Value="Round" />
-            <Setter Property="StrokeJoin" Value="Round" />
-        </Style>
-        <Style Selector="Button.scroll-arrow:pointerover Path">
-            <Setter Property="Stroke" Value="{StaticResource AccentBrush}" />
-        </Style>
-    </UserControl.Styles>
-
     <Grid ColumnDefinitions="250,*">
 
         <!-- Barra lateral -->
@@ -191,31 +160,7 @@
                         </StackPanel>
                     </ScrollViewer>
 
-                    <Border x:Name="ScrollUpHint" Classes="scroll-hint" VerticalAlignment="Top" IsVisible="False">
-                        <Border.Background>
-                            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
-                                <GradientStop Offset="0" Color="#FF100D16" />
-                                <GradientStop Offset="1" Color="#00100D16" />
-                            </LinearGradientBrush>
-                        </Border.Background>
-                        <Button Classes="scroll-arrow" VerticalAlignment="Top" ToolTip.Tip="Subir"
-                                Click="OnScrollUpClick">
-                            <Path Data="M0,6 L6,0 L12,6" Width="12" Height="6" />
-                        </Button>
-                    </Border>
-
-                    <Border x:Name="ScrollDownHint" Classes="scroll-hint" VerticalAlignment="Bottom" IsVisible="False">
-                        <Border.Background>
-                            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
-                                <GradientStop Offset="0" Color="#00100D16" />
-                                <GradientStop Offset="1" Color="#FF100D16" />
-                            </LinearGradientBrush>
-                        </Border.Background>
-                        <Button Classes="scroll-arrow" VerticalAlignment="Bottom" ToolTip.Tip="Bajar"
-                                Click="OnScrollDownClick">
-                            <Path Data="M0,0 L6,6 L12,0" Width="12" Height="6" />
-                        </Button>
-                    </Border>
+                    <controls:ScrollHints Target="{Binding #SidebarScroll}" FadeColor="#100D16" ScrollStep="120" />
                 </Grid>
             </DockPanel>
         </Border>
