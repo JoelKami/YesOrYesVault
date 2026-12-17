@@ -88,7 +88,7 @@ public partial class LoginViewModel : ViewModelBase
             {
                 IsPasswordAccepted = true;
                 IsFingerprintAccepted = true;
-                InfoMessage = "Las dos dijeron yes. Abriendo la bóveda…";
+                InfoMessage = "Abriendo la bóveda…";
                 await Task.Delay(CelebrationDelay);
             }
 
