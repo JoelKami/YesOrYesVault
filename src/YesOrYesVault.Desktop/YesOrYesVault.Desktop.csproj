@@ -6,6 +6,8 @@
     <Nullable>enable</Nullable>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\YesOrYesVault.ico</ApplicationIcon>
+    <Version>0.3.0-dev</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion> <!-- Evita que .NET agregue "+hashdelcommit" a la versión informativa -->
   </PropertyGroup>
 
   <ItemGroup>

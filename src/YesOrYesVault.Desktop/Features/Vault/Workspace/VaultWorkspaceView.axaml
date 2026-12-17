@@ -117,7 +117,19 @@
                 <Grid Margin="0,0,0,12">
                     <ScrollViewer x:Name="SidebarScroll" VerticalScrollBarVisibility="Hidden">
                         <StackPanel Spacing="2">
-                            <TextBlock Classes="title" FontSize="18" Text="YesOrYesVault" Margin="8,0,0,16" />
+                            <TextBlock Classes="title" FontSize="18" Margin="8,0,0,16">
+                                <Run Text="Yes or Yes " Foreground="#D65A8B" /><Run Text="Vault">
+                                    <Run.Foreground>
+                                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                                            <GradientStop Color="#FFFFFF" Offset="0.0" />
+                                            <GradientStop Color="#E2E6EC" Offset="0.35" />
+                                            <GradientStop Color="#8A929A" Offset="0.50" />
+                                            <GradientStop Color="#F4F7FA" Offset="0.72" />
+                                            <GradientStop Color="#A5ADB8" Offset="1.0" />
+                                        </LinearGradientBrush>
+                                    </Run.Foreground>
+                                </Run>
+                            </TextBlock>
 
                             <TextBlock Classes="section" Text="PERSONAL" />
                             <Button Classes="nav" Content="Mi bóveda" Command="{Binding OpenPersonalCommand}" />

@@ -2,18 +2,42 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="using:YesOrYesVault.Desktop.Features.Auth.Shared"
              xmlns:controls="using:YesOrYesVault.Desktop.Shared.Controls"
-             x:Class="YesOrYesVault.Desktop.Features.Auth.Shared.AuthBrandPanel">
+             x:Class="YesOrYesVault.Desktop.Features.Auth.Shared.AuthBrandPanel"
+             xmlns:shared="using:YesOrYesVault.Desktop.Shared">
 
     <Border Background="#100D16" BorderBrush="#2E2840" BorderThickness="0,0,1,0" Padding="40,48">
         <DockPanel>
-            <TextBlock DockPanel.Dock="Bottom" Text="Cifrado de extremo a extremo" FontSize="12" Foreground="#6E6780" />
+            <!-- Pie del panel: cifrado y versión -->
+            <StackPanel DockPanel.Dock="Bottom" Spacing="4">
+                <TextBlock Text="Cifrado de extremo a extremo" FontSize="12" Foreground="#6E6780" />
+                <TextBlock Text="{x:Static shared:AppInfo.Version}" FontSize="11" Foreground="#6E6780" />
+            </StackPanel>
 
             <StackPanel Spacing="28">
-                <Image Source="/Assets/YesOrYesVault.png" Width="76" Height="76" HorizontalAlignment="Left" />
+                <!-- Ícono y nombre lado a lado -->
+                <StackPanel Orientation="Horizontal" Spacing="16">
+                    <Image Source="/Assets/YesOrYesVault.png" Width="76" Height="76" VerticalAlignment="Center" />
+                    <TextBlock FontSize="26" FontWeight="Bold"
+                        VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="220">
+                        <Run Text="Yes or Yes " Foreground="#D65A8B" /><Run Text="Vault">
+                            <Run.Foreground>
+                                <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                                    <GradientStop Color="#FFFFFF" Offset="0.0" />
+                                    <GradientStop Color="#E2E6EC" Offset="0.35" />
+                                    <GradientStop Color="#8A929A" Offset="0.50" />
+                                    <GradientStop Color="#F4F7FA" Offset="0.72" />
+                                    <GradientStop Color="#A5ADB8" Offset="1.0" />
+                                </LinearGradientBrush>
+                            </Run.Foreground>
+                        </Run>
+                    </TextBlock>
+
+                </StackPanel>
 
                 <StackPanel Spacing="10">
-                    <TextBlock Text="YesOrYesVault" FontSize="26" FontWeight="Bold" Foreground="#F5F2FA" />
-                    <TextBlock FontSize="15" LineHeight="22" Foreground="#A39BB5" TextWrapping="Wrap"><Run Text="Contraseña maestra + huella." /><LineBreak /><Run Text="Las dos tienen que decir " /><Run Text="yes" Foreground="#D65A8B" FontWeight="SemiBold" /><Run Text="." /></TextBlock>
+                    <TextBlock FontSize="15" LineHeight="22" Foreground="#A39BB5" TextWrapping="Wrap">
+                        <Run Text="Contraseña maestra + huella." /><LineBreak /><Run Text="Las dos tienen que decir " /><Run Text="yes" Foreground="#D65A8B" FontWeight="SemiBold" /><Run Text="." />
+                    </TextBlock>
                 </StackPanel>
 
                 <StackPanel Spacing="10">
