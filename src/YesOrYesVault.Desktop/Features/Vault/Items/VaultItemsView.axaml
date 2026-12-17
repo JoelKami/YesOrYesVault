@@ -25,7 +25,7 @@
         <!-- Elegir categorías -->
         <LayoutTransformControl Grid.Row="1" Margin="0,0,0,14" HorizontalAlignment="Stretch">
             <LayoutTransformControl.LayoutTransform>
-                <ScaleTransform ScaleX="1.15" ScaleY="1.15" />
+                <ScaleTransform ScaleX="1.1" ScaleY="1.1" />
             </LayoutTransformControl.LayoutTransform>
             <vm:CategoryBar />
         </LayoutTransformControl>
@@ -40,12 +40,12 @@
                     así que siempre quedan alineadas.
                 -->
                 <Border Classes="table-header">
-                    <Grid MaxWidth="1060" HorizontalAlignment="Left">
+                    <Grid >
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="3*" MinWidth="180" MaxWidth="380" />
-                            <ColumnDefinition Width="2*" MinWidth="140" />
-                            <ColumnDefinition Width="160" />
-                            <ColumnDefinition Width="150" />
+                            <ColumnDefinition Width="*" MinWidth="180" />  <!-- Nombre -->
+                            <ColumnDefinition Width="*" MinWidth="160" />  <!-- Usuario -->
+                            <ColumnDefinition Width="*" MinWidth="140" />  <!-- Contraseña -->
+                            <ColumnDefinition Width="*" MinWidth="130" />  <!-- Última modificación -->
                         </Grid.ColumnDefinitions>
                         <Button Grid.Column="0" Classes="th" Content="{Binding NameHeader}"
                                 Command="{Binding SortByCommand}" CommandParameter="Name" />
@@ -62,12 +62,12 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:CredentialRow">
                                 <Border Classes="table-row">
-                                    <Grid MaxWidth="1060" HorizontalAlignment="Left">
+                                    <Grid >
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="3*" MinWidth="180" MaxWidth="380" />
-                                            <ColumnDefinition Width="2*" MinWidth="140" />
-                                            <ColumnDefinition Width="160" />
-                                            <ColumnDefinition Width="150" />
+                                            <ColumnDefinition Width="*" MinWidth="180" />  <!-- Nombre -->
+                                            <ColumnDefinition Width="*" MinWidth="160" />  <!-- Usuario -->
+                                            <ColumnDefinition Width="*" MinWidth="140" />  <!-- Contraseña -->
+                                            <ColumnDefinition Width="*" MinWidth="130" />  <!-- Última modificación -->
                                         </Grid.ColumnDefinitions>
 
                                         <!-- Nombre: clic para abrir el detalle -->
