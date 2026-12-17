@@ -1,0 +1,67 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:YesOrYesVault.Desktop.Features.Vault.Items.Categories"
+             xmlns:controls="using:YesOrYesVault.Desktop.Shared.Controls"
+             x:Class="YesOrYesVault.Desktop.Features.Vault.Items.Categories.ManageCategoriesView"
+             x:DataType="vm:ManageCategoriesViewModel">
+
+    <StackPanel Spacing="14">
+        <StackPanel Spacing="4">
+            <TextBlock Text="Categorías" FontSize="22" FontWeight="Bold" Foreground="#F5F2FA" />
+            <TextBlock Text="Los nombres se guardan cifrados. Al eliminar una, sus credenciales pasan a “Sin categoría”."
+                       FontSize="13" Foreground="#A39BB5" TextWrapping="Wrap" />
+        </StackPanel>
+
+        <!-- Nueva -->
+        <Grid ColumnDefinitions="*,Auto">
+            <TextBox Classes="field" PlaceholderText="Nueva categoría" Text="{Binding NewName}" MaxLength="60" />
+            <Button Grid.Column="1" Classes="primary" Content="Agregar" Margin="8,0,0,0" MinHeight="44"
+                    HorizontalAlignment="Right" Command="{Binding AddCommand}" IsDefault="True" />
+        </Grid>
+
+        <controls:StatusPanel />
+
+        <!-- Lista -->
+        <Border Background="#1E1A28" BorderBrush="#2E2840" BorderThickness="1" CornerRadius="12" Padding="6">
+            <Panel>
+                <ScrollViewer MaxHeight="340">
+                    <ItemsControl ItemsSource="{Binding Rows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:CategoryRow">
+                                <Grid Margin="8,6" ColumnDefinitions="*,Auto">
+                                    <!-- Vista normal -->
+                                    <StackPanel VerticalAlignment="Center" IsVisible="{Binding !IsEditing}">
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding CountText}" FontSize="12" Foreground="#8E86A0" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"
+                                                IsVisible="{Binding !IsEditing}">
+                                        <Button Content="Renombrar" Command="{Binding StartEditCommand}" />
+                                        <Button Classes="danger" Content="{Binding DeleteText}" Command="{Binding DeleteCommand}" />
+                                    </StackPanel>
+
+                                    <!-- Renombrando -->
+                                    <TextBox Classes="field" MinHeight="36" Text="{Binding EditName}" MaxLength="60"
+                                             IsVisible="{Binding IsEditing}" />
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" Margin="6,0,0,0"
+                                                VerticalAlignment="Center" IsVisible="{Binding IsEditing}">
+                                        <Button Classes="field-icon" ToolTip.Tip="Guardar" Command="{Binding SaveEditCommand}">
+                                            <controls:StrokeIcon Data="{x:Static controls:Icons.Check}" />
+                                        </Button>
+                                        <Button Classes="field-icon" ToolTip.Tip="Cancelar" Command="{Binding CancelEditCommand}">
+                                            <controls:StrokeIcon Data="{x:Static controls:Icons.Close}" />
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+                <TextBlock Text="Aún no hay categorías." FontSize="13" Foreground="#8E86A0" Margin="10,14"
+                           IsVisible="{Binding HasNoCategories}" />
+            </Panel>
+        </Border>
+
+        <Button Classes="secondary" Content="Listo" Command="{Binding CloseCommand}" />
+    </StackPanel>
+</UserControl>
