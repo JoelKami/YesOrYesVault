@@ -99,21 +99,26 @@ public partial class CredentialEditorViewModel : ViewModelBase
     public partial string Title { get; set; }
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     public partial string Username { get; set; }
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     [NotifyPropertyChangedFor(nameof(Strength), nameof(HasStrength), nameof(StrengthText),
         nameof(StrengthBrush), nameof(StrengthSegments))]
     public partial string Password { get; set; }
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     [NotifyPropertyChangedFor(nameof(PreviewDomain))]
     public partial string Url { get; set; }
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     public partial string Notes { get; set; }
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     [NotifyPropertyChangedFor(nameof(CategoryName))]
     public partial CategoryOption? SelectedCategory { get; set; }
 
@@ -328,7 +333,23 @@ public partial class CredentialEditorViewModel : ViewModelBase
 
     public string DeleteButtonText => IsConfirmingDelete ? "¿Seguro? Clic para eliminar" : "Eliminar credencial";
 
-    private bool CanSave() => !string.IsNullOrWhiteSpace(Title);
+    /// <summary>
+    /// Al crear basta con el nombre; al editar, además debe haber algo distinto a lo guardado.
+    /// Se compara igual que como se guarda (recortando espacios donde aplica).
+    /// </summary>
+    private bool CanSave() => !string.IsNullOrWhiteSpace(Title) && (IsNew || HasChanges());
+    private bool HasChanges()
+    {
+        if (_existing is not { } saved) return true;
+
+        var d = saved.Data;
+        return Title.Trim() != d.Title
+            || Username.Trim() != d.Username
+            || Password != d.Password
+            || Url.Trim() != d.Url
+            || Notes != d.Notes
+            || SelectedCategory?.Id != saved.CategoryId;
+    }
 
     [RelayCommand(CanExecute = nameof(CanSave))]
     private Task SaveAsync() => RunAsync(async () =>
@@ -342,6 +363,7 @@ public partial class CredentialEditorViewModel : ViewModelBase
         OnPropertyChanged(nameof(LastUpdated));
         OnPropertyChanged(nameof(LastUpdatedShort));
         DeleteCommand.NotifyCanExecuteChanged();
+        SaveCommand.NotifyCanExecuteChanged();
         LoadHistory();
 
         _onSaved(saved);
