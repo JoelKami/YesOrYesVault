@@ -86,10 +86,23 @@
                     <TextBlock Classes="hint" Text="Sin organización" Margin="8,0,0,0"
                                IsVisible="{Binding HasNoOrganizations}" />
 
-                    <StackPanel Orientation="Horizontal" Spacing="2">
-                        <Button Classes="link" Content="+ Crear" Command="{Binding CreateOrganizationCommand}" />
-                        <Button Classes="link" Content="Unirme con código" Command="{Binding JoinOrganizationCommand}" />
-                    </StackPanel>
+                    <!-- Dos columnas iguales: los botones se reparten el ancho del panel -->
+                    <Grid ColumnDefinitions="*,6,*" Margin="0,8,0,0">
+                        <Button Classes="link" Command="{Binding CreateOrganizationCommand}"
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <controls:StrokeIcon Data="{x:Static controls:Icons.Plus}" Width="14" Height="14" />
+                                <TextBlock Text="Crear" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button Grid.Column="2" Classes="link" Command="{Binding JoinOrganizationCommand}"
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <controls:StrokeIcon Data="{x:Static controls:Icons.UserPlus}" Width="14" Height="14" />
+                                <TextBlock Text="Unirme" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
 
                     <Border Height="1" Background="{StaticResource CardBorderBrush}" Margin="0,10" />
 
@@ -104,7 +117,19 @@
                 <Grid Margin="0,0,0,12">
                     <ScrollViewer x:Name="SidebarScroll" VerticalScrollBarVisibility="Hidden">
                         <StackPanel Spacing="2">
-                            <TextBlock Classes="title" FontSize="18" Text="YesOrYesVault" Margin="8,0,0,16" />
+                            <TextBlock Classes="title" FontSize="18" Margin="8,0,0,16">
+                                <Run Text="Yes or Yes " Foreground="#D65A8B" /><Run Text="Vault">
+                                    <Run.Foreground>
+                                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                                            <GradientStop Color="#FFFFFF" Offset="0.0" />
+                                            <GradientStop Color="#E2E6EC" Offset="0.35" />
+                                            <GradientStop Color="#8A929A" Offset="0.50" />
+                                            <GradientStop Color="#F4F7FA" Offset="0.72" />
+                                            <GradientStop Color="#A5ADB8" Offset="1.0" />
+                                        </LinearGradientBrush>
+                                    </Run.Foreground>
+                                </Run>
+                            </TextBlock>
 
                             <TextBlock Classes="section" Text="PERSONAL" />
                             <Button Classes="nav" Content="Mi bóveda" Command="{Binding OpenPersonalCommand}" />

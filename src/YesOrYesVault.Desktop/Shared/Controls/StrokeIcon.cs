@@ -103,4 +103,20 @@ public static class Icons
 
     public static readonly Geometry AlertCircle =
         Geometry.Parse("M12,3 A9,9 0 1 1 12,21 A9,9 0 1 1 12,3 Z M12,8 V13 M12,16 H12.01");
+
+    public static readonly Geometry Plus = Geometry.Parse("M12,5 V19 M5,12 H19");
+
+    /// <summary>Persona con un "+" a la izquierda: unirse a algo.</summary>
+    public static readonly Geometry UserPlus = Geometry.Parse(
+        "M15,4 A4,4 0 1 1 15,12 A4,4 0 1 1 15,4 Z M8,21 A7,7 0 0 1 22,21 M5,8 V14 M2,11 H8");
+
+    /// <summary>Dos personas: un equipo.</summary>
+    public static readonly Geometry Users = Geometry.Parse(
+        "M9,3 A4,4 0 1 1 9,11 A4,4 0 1 1 9,3 Z M2,21 V19 A4,4 0 0 1 6,15 H12 A4,4 0 0 1 16,19 V21 " +
+        "M16,3.2 A4,4 0 0 1 16,10.8 M22,21 V19 A4,4 0 0 0 19,15.2");
+
+    /// <summary>Edificio: organización.</summary>
+    public static readonly Geometry Building = Geometry.Parse(
+        "M4,21 V5 A2,2 0 0 1 6,3 H14 A2,2 0 0 1 16,5 V21 M16,9 H18 A2,2 0 0 1 20,11 V21 " +
+        "M2,21 H22 M8,7 H12 M8,11 H12 M8,15 H12");
 }

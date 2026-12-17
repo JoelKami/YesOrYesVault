@@ -1,0 +1,105 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:YesOrYesVault.Desktop.Features.Vault.Items.Editor"
+             xmlns:controls="using:YesOrYesVault.Desktop.Shared.Controls"
+             x:Class="YesOrYesVault.Desktop.Features.Vault.Items.Editor.CategoryPickerField"
+             x:DataType="vm:CredentialEditorViewModel">
+
+    <!--
+        Campo "Categoría" del editor: se ve como un campo de texto y abre el mismo selector con
+        búsqueda que la barra de categorías (buscar, ↑↓ Enter, Esc, crear si no existe).
+        Toma los colores de campo del formulario que lo contiene (TextControlBackground, etc.).
+    -->
+    <UserControl.Styles>
+        <Style Selector="Button.category-field">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="MinHeight" Value="44" />
+            <Setter Property="Padding" Value="12,0" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Background" Value="{DynamicResource TextControlBackground}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource TextControlBorderBrush}" />
+            <Setter Property="Foreground" Value="#EDE9F5" />
+            <Setter Property="FontSize" Value="14" />
+        </Style>
+        <Style Selector="Button.category-field:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource TextControlBackground}" />
+            <Setter Property="BorderBrush" Value="#4A4160" />
+            <Setter Property="Foreground" Value="#F5F2FA" />
+        </Style>
+        <Style Selector="Button.category-field:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource TextControlBackground}" />
+            <Setter Property="BorderBrush" Value="#D65A8B" />
+        </Style>
+        <Style Selector="Button.category-field:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="BorderBrush" Value="#D65A8B" />
+        </Style>
+
+        <Style Selector="FlyoutPresenter.category-flyout">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="12" />
+        </Style>
+
+        <Style Selector="ListBox.picker-results ListBoxItem">
+            <Setter Property="Padding" Value="10,7" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Margin" Value="0,1" />
+        </Style>
+        <Style Selector="ListBox.picker-results ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#3A2233" />
+        </Style>
+        <Style Selector="ListBox.picker-results ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#262033" />
+        </Style>
+    </UserControl.Styles>
+
+    <Button x:Name="FieldButton" Classes="category-field" ToolTip.Tip="Elegir categoría (se puede escribir para buscar)">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+            <Ellipse Width="8" Height="8" Fill="#D65A8B" Margin="0,0,10,0" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Text="{Binding CategoryName}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            <controls:StrokeIcon Grid.Column="2" Data="M6,9 L12,15 L18,9" Width="14" Height="14"
+                                 TextElement.Foreground="#8E86A0" />
+        </Grid>
+
+        <Button.Flyout>
+            <Flyout Placement="BottomEdgeAlignedLeft" FlyoutPresenterClasses="category-flyout">
+                <Border Width="{Binding #FieldButton.Bounds.Width}" MinWidth="280" Padding="10" CornerRadius="12"
+                        Background="#1E1A28" BorderBrush="#3D3552" BorderThickness="1">
+                    <StackPanel Spacing="6">
+                        <TextBox Classes="field" PlaceholderText="Buscar o crear categoría…" MinHeight="36"
+                                 Background="#100D16" Text="{Binding CategorySearch}"
+                                 KeyDown="OnSearchKeyDown" AttachedToVisualTree="OnSearchAttached">
+                            <TextBox.InnerLeftContent>
+                                <controls:StrokeIcon Data="M11,4 A7,7 0 1 1 11,18 A7,7 0 1 1 11,4 Z M20,20 L16.5,16.5"
+                                                     Width="13" Height="13" Margin="10,0,0,0" TextElement.Foreground="#8E86A0" />
+                            </TextBox.InnerLeftContent>
+                        </TextBox>
+
+                        <ListBox Classes="picker-results" ItemsSource="{Binding CategoryResults}"
+                                 SelectedItem="{Binding CategoryHighlight}" MaxHeight="240"
+                                 Background="Transparent" Tapped="OnResultTapped">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:CategoryOption">
+                                    <TextBlock Text="{Binding Name}" FontSize="13" TextTrimming="CharacterEllipsis" />
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+
+                        <Border Height="1" Background="#2E2840" Margin="0,2" />
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Text="↑↓ moverse · Enter elegir · Esc cerrar" FontSize="11" Foreground="#8E86A0"
+                                       VerticalAlignment="Center" Margin="4,0,0,0" />
+                            <Button Grid.Column="1" Classes="link" Padding="4,0" FontSize="11"
+                                    Content="{Binding CreateCategoryFromSearchText}"
+                                    IsVisible="{Binding CanCreateCategoryFromSearch}" Click="OnCreateClick" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </Flyout>
+        </Button.Flyout>
+    </Button>
+</UserControl>
