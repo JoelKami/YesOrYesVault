@@ -195,7 +195,8 @@
                                     <TextBlock Grid.Column="1" Classes="profile-key" Text="Dispositivos" />
                                     <TextBlock Grid.Column="2" Text="{Binding DevicesText}" VerticalAlignment="Center"
                                                TextTrimming="CharacterEllipsis" />
-                                    <Button Grid.Column="3" Classes="soon" Content="Ver" />
+                                    <Button Grid.Column="3" Content="Ver" Margin="12,0,0,0" VerticalAlignment="Center"
+                                            Command="{Binding ShowDevicesCommand}" />
                                 </Grid>
 
                                 <Border Classes="profile-divider" />

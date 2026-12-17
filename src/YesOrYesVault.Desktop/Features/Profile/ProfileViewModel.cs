@@ -2,6 +2,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using YesOrYesVault.Desktop.Shared;
+using YesOrYesVault.Desktop.Shared.Services;
 using YesOrYesVault.Infrastructure.Account;
 using YesOrYesVault.Infrastructure.Organizations;
 
@@ -18,15 +19,17 @@ public partial class ProfileViewModel : ViewModelBase
     private static readonly CultureInfo Spanish = CultureInfo.GetCultureInfo("es-MX");
 
     private readonly ProfileService _profiles;
+    private readonly DialogService _dialogs;
     private readonly VaultSession _session;
     private readonly IReadOnlyList<OrgSummary> _organizations;
     private readonly Action _onNameChanged;
 
     public ProfileViewModel(
-        ProfileService profiles, VaultSession session, IReadOnlyList<OrgSummary> organizations,
+        ProfileService profiles, DialogService dialogs, VaultSession session, IReadOnlyList<OrgSummary> organizations,
         Action onNameChanged)
     {
         _profiles = profiles;
+        _dialogs = dialogs;
         _session = session;
         _organizations = organizations;
         _onNameChanged = onNameChanged;
@@ -45,8 +48,7 @@ public partial class ProfileViewModel : ViewModelBase
         if (profile.RegisteredAt is { } date)
             MemberSince = $"Cuenta creada en {date.ToLocalTime().ToString("MMMM 'de' yyyy", Spanish)}";
 
-        int devices = await _profiles.CountDevicesAsync(_session);
-        DevicesText = devices == 1 ? "1 equipo con acceso" : $"{devices} equipos con acceso";
+        SetDeviceCount(await _profiles.CountDevicesAsync(_session));
     });
 
     // ─── Encabezado ──────────────────────────────────────────────────────────
@@ -125,6 +127,18 @@ public partial class ProfileViewModel : ViewModelBase
 
     [ObservableProperty]
     public partial string DevicesText { get; set; }
+
+    private void SetDeviceCount(int count) =>
+        DevicesText = count == 1 ? "1 equipo con acceso" : $"{count} equipos con acceso";
+
+    /// <summary>Lista de equipos en un diálogo; al quitar uno se actualiza el conteo de esta pantalla.</summary>
+    [RelayCommand]
+    private async Task ShowDevicesAsync()
+    {
+        var devices = new DevicesViewModel(_profiles, _session, onChanged: SetDeviceCount, onClose: _dialogs.CloseCurrent);
+        _ = devices.LoadAsync();
+        await _dialogs.ShowAsync(devices, "Dispositivos", width: 560);
+    }
 
     public IReadOnlyList<ProfileOrgRow> Organizations { get; }
 
