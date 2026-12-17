@@ -119,4 +119,15 @@ public static class Icons
     public static readonly Geometry Building = Geometry.Parse(
         "M4,21 V5 A2,2 0 0 1 6,3 H14 A2,2 0 0 1 16,5 V21 M16,9 H18 A2,2 0 0 1 20,11 V21 " +
         "M2,21 H22 M8,7 H12 M8,11 H12 M8,15 H12");
+
+    public static readonly Geometry User =
+        Geometry.Parse("M12,4 A4,4 0 1 1 12,12 A4,4 0 1 1 12,4 Z M5,21 A7,7 0 0 1 19,21");
+
+    public static readonly Geometry Mail =
+        Geometry.Parse("M5,5 H19 A2,2 0 0 1 21,7 V17 A2,2 0 0 1 19,19 H5 A2,2 0 0 1 3,17 V7 A2,2 0 0 1 5,5 Z M3,7 L12,13 L21,7");
+
+    /// <summary>Monitor y teléfono: dispositivos.</summary>
+    public static readonly Geometry Devices = Geometry.Parse(
+        "M3,5 H15 A1,1 0 0 1 16,6 V14 A1,1 0 0 1 15,15 H3 A1,1 0 0 1 2,14 V6 A1,1 0 0 1 3,5 Z " +
+        "M6,19 H12 M9,15 V19 M18,9 H21 A1,1 0 0 1 22,10 V19 A1,1 0 0 1 21,20 H18 A1,1 0 0 1 17,19 V10 A1,1 0 0 1 18,9 Z");
 }

@@ -106,8 +106,25 @@
 
                     <Border Height="1" Background="{StaticResource CardBorderBrush}" Margin="0,10" />
 
-                    <TextBlock Text="{Binding Greeting}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Classes="hint" Text="{Binding Email}" TextTrimming="CharacterEllipsis" />
+                    <!-- Nombre y correo: abre el perfil -->
+                    <Button Command="{Binding ShowProfileCommand}" Background="Transparent" BorderThickness="0"
+                            Padding="8,6" Margin="-8,0" CornerRadius="8"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                            ToolTip.Tip="Ver mi perfil">
+                        <Button.Styles>
+                            <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+                                <Setter Property="Background" Value="#241F2E" />
+                            </Style>
+                        </Button.Styles>
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Greeting}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Classes="hint" Text="{Binding Email}" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                            <TextBlock Grid.Column="1" Text="›" FontSize="18" Foreground="#6E6780" VerticalAlignment="Center" />
+                        </Grid>
+                    </Button>
+
                     <Button Classes="wide" Content="Cerrar sesión" Margin="0,8,0,0"
                             Command="{Binding SignOutCommand}" />
                 </StackPanel>

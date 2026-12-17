@@ -1,0 +1,222 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:YesOrYesVault.Desktop.Features.Profile"
+             xmlns:controls="using:YesOrYesVault.Desktop.Shared.Controls"
+             xmlns:shared="using:YesOrYesVault.Desktop.Shared"
+             x:Class="YesOrYesVault.Desktop.Features.Profile.ProfileView"
+             x:DataType="vm:ProfileViewModel">
+
+    <UserControl.Styles>
+        <!-- Título de cada sección -->
+        <Style Selector="TextBlock.profile-section">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="LetterSpacing" Value="0.8" />
+            <Setter Property="Foreground" Value="#8E86A0" />
+            <Setter Property="Margin" Value="2,10,0,0" />
+        </Style>
+        <!-- Etiqueta de la fila (columna izquierda) -->
+        <Style Selector="TextBlock.profile-key">
+            <Setter Property="Foreground" Value="#8E86A0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="12,0,0,0" />
+        </Style>
+        <Style Selector="controls|StrokeIcon.profile-icon">
+            <Setter Property="Width" Value="16" />
+            <Setter Property="Height" Value="16" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextElement.Foreground" Value="#C9A0E8" />
+        </Style>
+        <!-- Línea entre filas de una tarjeta -->
+        <Style Selector="Border.profile-divider">
+            <Setter Property="Height" Value="1" />
+            <Setter Property="Background" Value="{StaticResource CardBorderBrush}" />
+        </Style>
+        <!-- Filas de la lista de organizaciones: línea arriba de cada una, menos la primera -->
+        <Style Selector="Border.profile-row">
+            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="0,1,0,0" />
+        </Style>
+        <Style Selector="ItemsControl.profile-list ContentPresenter:nth-child(1) Border.profile-row">
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+        <!-- Botones de lo que aún no está implementado -->
+        <Style Selector="Button.soon">
+            <Setter Property="IsEnabled" Value="False" />
+            <Setter Property="ToolTip.Tip" Value="Próximamente" />
+            <Setter Property="ToolTip.ShowOnDisabled" Value="True" />
+            <Setter Property="Margin" Value="12,0,0,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="TextBlock.profile-value-muted">
+            <Setter Property="Foreground" Value="#8E86A0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+        <!-- Etiqueta pequeña verde azulada ("verificado", "Windows Hello") -->
+        <Style Selector="Border.profile-tag">
+            <Setter Property="Background" Value="#1E3B39" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="6,1" />
+            <Setter Property="Margin" Value="8,0,0,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.profile-tag > TextBlock">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Foreground" Value="#7FD8CF" />
+        </Style>
+    </UserControl.Styles>
+
+    <!-- Contenido con scroll · versión fija abajo · avisos -->
+    <Grid RowDefinitions="*,Auto,Auto" Margin="24,20,24,16">
+
+        <ScrollViewer>
+            <StackPanel Spacing="10">
+
+                <!-- Encabezado: iniciales, nombre, correo y antigüedad -->
+                <StackPanel Orientation="Horizontal" Spacing="16" Margin="0,0,0,8">
+                    <Border Width="60" Height="60" CornerRadius="15" Background="#D65A8B">
+                        <TextBlock Text="{Binding Initials}" FontSize="22" FontWeight="SemiBold" Foreground="White"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel VerticalAlignment="Center" Spacing="2">
+                        <TextBlock Classes="title" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Classes="hint" Text="{Binding Email}" />
+                        <TextBlock Classes="hint" Text="{Binding MemberSince}"
+                                   IsVisible="{Binding MemberSince, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!--
+                    Dos columnas: cuenta y organizaciones | seguridad. En ventanas angostas la columna
+                    de seguridad pasa debajo (se acomoda en el code-behind según el ancho).
+                -->
+                <Grid x:Name="Columns" ColumnDefinitions="*,20,*" RowDefinitions="Auto,Auto">
+
+                    <!-- ─── Columna izquierda ───────────────────────────────── -->
+                    <StackPanel x:Name="LeftColumn" Spacing="10">
+                        <TextBlock Classes="profile-section" Text="CUENTA" />
+                        <Border Classes="panel" Padding="0">
+                            <StackPanel>
+                                <!-- Nombre: se edita en la misma fila -->
+                                <Grid ColumnDefinitions="Auto,110,*,Auto" Margin="16,10" MinHeight="36">
+                                    <controls:StrokeIcon Classes="profile-icon" Data="{x:Static controls:Icons.User}" />
+                                    <TextBlock Grid.Column="1" Classes="profile-key" Text="Nombre" />
+
+                                    <TextBlock Grid.Column="2" Text="{Binding Name}" VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis" IsVisible="{Binding !IsEditingName}" />
+                                    <TextBox x:Name="NameBox" Grid.Column="2" Text="{Binding EditableName}"
+                                             MaxLength="{Binding MaxNameLength}" IsVisible="{Binding IsEditingName}"
+                                             IsEnabled="{Binding !IsBusy}" VerticalAlignment="Center">
+                                        <TextBox.KeyBindings>
+                                            <KeyBinding Gesture="Enter" Command="{Binding SaveNameCommand}" />
+                                            <KeyBinding Gesture="Escape" Command="{Binding CancelEditNameCommand}" />
+                                        </TextBox.KeyBindings>
+                                    </TextBox>
+
+                                    <Button Grid.Column="3" Content="Editar" Margin="12,0,0,0" VerticalAlignment="Center"
+                                            Command="{Binding StartEditNameCommand}" IsVisible="{Binding !IsEditingName}" />
+                                    <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" Margin="12,0,0,0"
+                                                VerticalAlignment="Center" IsVisible="{Binding IsEditingName}">
+                                        <Button Content="Cancelar" Command="{Binding CancelEditNameCommand}" />
+                                        <Button Classes="accent" Content="Guardar" Command="{Binding SaveNameCommand}" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <Border Classes="profile-divider" />
+
+                                <!-- Correo: no se cambia desde aquí -->
+                                <Grid ColumnDefinitions="Auto,110,*,Auto" Margin="16,10" MinHeight="36">
+                                    <controls:StrokeIcon Classes="profile-icon" Data="{x:Static controls:Icons.Mail}" />
+                                    <TextBlock Grid.Column="1" Classes="profile-key" Text="Correo" />
+                                    <TextBlock Grid.Column="2" Text="{Binding Email}" VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <Border Grid.Column="3" Classes="profile-tag">
+                                        <TextBlock Text="verificado" />
+                                    </Border>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Classes="hint" Margin="2,0,0,0"
+                                   Text="El nombre lo ven los miembros de tus organizaciones." />
+
+                        <TextBlock Classes="profile-section" Text="ORGANIZACIONES" />
+                        <Border Classes="panel" Padding="0" IsVisible="{Binding HasOrganizations}">
+                            <ItemsControl Classes="profile-list" ItemsSource="{Binding Organizations}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ProfileOrgRow">
+                                        <Border Classes="profile-row">
+                                            <Grid ColumnDefinitions="Auto,*,Auto" Margin="16,10" MinHeight="36">
+                                                <controls:StrokeIcon Classes="profile-icon" Data="{x:Static controls:Icons.Building}" />
+                                                <TextBlock Grid.Column="1" Text="{Binding Name}" Margin="12,0,0,0"
+                                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Grid.Column="2" Text="{Binding Role}" FontSize="12" Foreground="#8E86A0"
+                                                           Margin="12,0,0,0" VerticalAlignment="Center" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Border>
+                        <TextBlock Classes="hint" Margin="2,0,0,0" TextWrapping="Wrap" IsVisible="{Binding !HasOrganizations}"
+                                   Text="Aún no perteneces a ninguna organización. Puedes crear una o unirte con un código desde la barra lateral." />
+                    </StackPanel>
+
+                    <!-- ─── Columna derecha: seguridad ─────────────────────── -->
+                    <StackPanel x:Name="RightColumn" Grid.Column="2" Spacing="10">
+                        <TextBlock Classes="profile-section" Text="SEGURIDAD" />
+                        <Border Classes="panel" Padding="0">
+                            <StackPanel>
+                                <Grid ColumnDefinitions="Auto,170,*,Auto" Margin="16,10" MinHeight="36">
+                                    <controls:StrokeIcon Classes="profile-icon" Data="{x:Static controls:Icons.Lock}" />
+                                    <TextBlock Grid.Column="1" Classes="profile-key" Text="Contraseña maestra" />
+                                    <TextBlock Grid.Column="2" Classes="profile-value-muted" Text="Solo tú la conoces" />
+                                    <Button Grid.Column="3" Classes="soon" Content="Cambiar" />
+                                </Grid>
+
+                                <Border Classes="profile-divider" />
+
+                                <Grid ColumnDefinitions="Auto,170,*,Auto" Margin="16,10" MinHeight="36">
+                                    <controls:StrokeIcon Classes="profile-icon" Data="{x:Static controls:Icons.Fingerprint}" />
+                                    <TextBlock Grid.Column="1" Classes="profile-key" Text="Este equipo" />
+                                    <TextBlock Grid.Column="2" Text="{Binding DeviceName}" VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <Border Grid.Column="3" Classes="profile-tag">
+                                        <TextBlock Text="Windows Hello" />
+                                    </Border>
+                                </Grid>
+
+                                <Border Classes="profile-divider" />
+
+                                <Grid ColumnDefinitions="Auto,170,*,Auto" Margin="16,10" MinHeight="36">
+                                    <controls:StrokeIcon Classes="profile-icon" Data="{x:Static controls:Icons.Devices}" />
+                                    <TextBlock Grid.Column="1" Classes="profile-key" Text="Dispositivos" />
+                                    <TextBlock Grid.Column="2" Text="{Binding DevicesText}" VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <Button Grid.Column="3" Classes="soon" Content="Ver" />
+                                </Grid>
+
+                                <Border Classes="profile-divider" />
+
+                                <Grid ColumnDefinitions="Auto,170,*,Auto" Margin="16,10" MinHeight="36">
+                                    <controls:StrokeIcon Classes="profile-icon" Data="{x:Static controls:Icons.Key}" />
+                                    <TextBlock Grid.Column="1" Classes="profile-key" Text="Código de recuperación. " />
+                                    <TextBlock Grid.Column="2" Classes="profile-value-muted" Text="Para entrar si pierdes tu equipo" />
+                                    <Button Grid.Column="3" Classes="soon" Content="Generar nuevo" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Classes="hint" Margin="2,0,0,0" TextWrapping="Wrap"
+                                   Text="Tus llaves nunca salen de tus equipos sin cifrar." />
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Versión: siempre hasta abajo -->
+        <TextBlock Grid.Row="1" HorizontalAlignment="Right" Text="{x:Static shared:AppInfo.Version}" FontSize="11" Foreground="#6E6780"
+                   Margin="0,12,2,0" />
+
+        <controls:StatusPanel Grid.Row="2" Margin="0,8,0,0" />
+    </Grid>
+</UserControl>
