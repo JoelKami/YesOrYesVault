@@ -7,6 +7,13 @@
              x:Class="YesOrYesVault.Desktop.Features.Vault.Workspace.VaultWorkspaceView"
              x:DataType="vm:VaultWorkspaceViewModel">
 
+    <UserControl.Styles>
+        <!-- Los avisos de las páginas los muestra el ToastHost de abajo (apilados y con desvanecido) -->
+        <Style Selector="ContentControl.page-host controls|StatusPanel">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+    </UserControl.Styles>
+
     <Grid ColumnDefinitions="250,*">
 
         <!-- Barra lateral -->
@@ -167,8 +174,11 @@
 
         <!-- Página actual -->
         <Grid Grid.Column="1">
-            <ContentControl Content="{Binding CurrentPage}" />
-            <controls:StatusPanel VerticalAlignment="Bottom" Margin="24" />
+            <ContentControl Classes="page-host" Content="{Binding CurrentPage}" />
+
+            <!-- Avisos del workspace y de la página abierta, apilados (el más reciente arriba) -->
+            <controls:ToastHost PrimarySource="{Binding}" SecondarySource="{Binding CurrentPage}"
+                                VerticalAlignment="Bottom" Margin="24" />
         </Grid>
     </Grid>
 </UserControl>
