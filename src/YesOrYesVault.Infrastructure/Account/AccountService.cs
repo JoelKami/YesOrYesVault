@@ -10,8 +10,9 @@ namespace YesOrYesVault.Infrastructure.Account;
 /// Flujos de cuenta: registro, verificación de correo, inicio de sesión y alta de equipo
 /// con código de recuperación. El usuario es independiente de cualquier organización:
 /// las organizaciones se crean o se unen después (ver OrganizationService).
+/// El cambio de contraseña maestra está en AccountService.PasswordChange.cs.
 /// </summary>
-public sealed class AccountService
+public sealed partial class AccountService
 {
     public const int MinPasswordLength = 12;
 
@@ -201,13 +202,12 @@ public sealed class AccountService
             byte[] secret = await _hello.DeriveSecretAsync(local.KeyName, challenge, ct);
 
             UserKeyPair keys;
+            bool usedPending;
             try
             {
-                keys = PrivateKeyProtector.Unprotect(
-                    EncryptedPayloadMapper.FromMap(device.GetMap("llave_privada")),
-                    master.EncryptionKey,
-                    secret,
-                    PrivateKeyProtector.DeviceContext(fb.Uid, local.DeviceId));
+                keys = UnprotectCurrentOrPending(
+                    device, master.EncryptionKey, secret,
+                    PrivateKeyProtector.DeviceContext(fb.Uid, local.DeviceId), out usedPending);
             }
             catch (CryptographicException)
             {
@@ -222,6 +222,9 @@ public sealed class AccountService
 
             try
             {
+                // Abrió la copia pendiente: un cambio de contraseña quedó a medias (paso 3) y se termina aquí
+                if (usedPending) await FinishPendingPasswordChangeAsync(fb.Uid, ct);
+
                 return await FinishUnlockAsync(context, user, keys, ct);
             }
             catch
@@ -295,13 +298,12 @@ public sealed class AccountService
         }
 
         UserKeyPair keys;
+        bool usedPending;
         try
         {
-            keys = PrivateKeyProtector.Unprotect(
-                EncryptedPayloadMapper.FromMap(recovery.GetMap("llave_privada")),
-                context.Master.EncryptionKey,
-                codeBytes,
-                PrivateKeyProtector.RecoveryContext(fb.Uid));
+            keys = UnprotectCurrentOrPending(
+                recovery, context.Master.EncryptionKey, codeBytes,
+                PrivateKeyProtector.RecoveryContext(fb.Uid), out usedPending);
         }
         catch (CryptographicException)
         {
@@ -318,6 +320,9 @@ public sealed class AccountService
         {
             if (!await _hello.IsAvailableAsync())
                 throw new AccountException("Configura Windows Hello en este equipo para poder registrarlo.");
+
+            // Abrió la copia pendiente: se termina el cambio de contraseña que quedó a medias
+            if (usedPending) await FinishPendingPasswordChangeAsync(fb.Uid, ct);
 
             // Las dos huellas del registro del equipo se avisan como pasos de la recuperación
             var deviceProgress = progress is null ? null : new InlineProgress<RegistrationStage>(stage =>

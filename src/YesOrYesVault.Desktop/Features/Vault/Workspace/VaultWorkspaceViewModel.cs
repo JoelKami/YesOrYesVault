@@ -233,7 +233,7 @@ public partial class VaultWorkspaceViewModel : ViewModelBase, ISessionPage
         ClosePage();
         SelectVault(null);
         var page = new ProfileViewModel(
-            _profiles, _dialogs, _session, Organizations.ToList(),
+            _profiles, _account, _dialogs, _session, Organizations.ToList(),
             onNameChanged: () => OnPropertyChanged(nameof(Greeting)));
         CurrentPage = page;
         _ = page.LoadAsync();

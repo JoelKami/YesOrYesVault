@@ -10,8 +10,8 @@ namespace YesOrYesVault.Desktop.Features.Profile;
 
 /// <summary>
 /// Perfil del usuario: nombre (editable), correo, seguridad y organizaciones.
-/// Cambiar la contraseña maestra, administrar dispositivos y generar un código de recuperación
-/// ya tienen su lugar en la pantalla, pero se implementan después (botones desactivados).
+/// Cambiar la contraseña maestra y ver los dispositivos se abren en diálogos; generar un código de
+/// recuperación ya tiene su lugar en la pantalla, pero se implementa después (botón desactivado).
 /// Cerrar sesión se queda solo en la barra lateral.
 /// </summary>
 public partial class ProfileViewModel : ViewModelBase
@@ -19,16 +19,18 @@ public partial class ProfileViewModel : ViewModelBase
     private static readonly CultureInfo Spanish = CultureInfo.GetCultureInfo("es-MX");
 
     private readonly ProfileService _profiles;
+    private readonly AccountService _account;
     private readonly DialogService _dialogs;
     private readonly VaultSession _session;
     private readonly IReadOnlyList<OrgSummary> _organizations;
     private readonly Action _onNameChanged;
 
     public ProfileViewModel(
-        ProfileService profiles, DialogService dialogs, VaultSession session, IReadOnlyList<OrgSummary> organizations,
+        ProfileService profiles, AccountService account, DialogService dialogs, VaultSession session, IReadOnlyList<OrgSummary> organizations,
         Action onNameChanged)
     {
         _profiles = profiles;
+        _account = account;
         _dialogs = dialogs;
         _session = session;
         _organizations = organizations;
@@ -130,6 +132,23 @@ public partial class ProfileViewModel : ViewModelBase
 
     private void SetDeviceCount(int count) =>
         DevicesText = count == 1 ? "1 equipo con acceso" : $"{count} equipos con acceso";
+
+    /// <summary>
+    /// Cambio de contraseña maestra en un diálogo. Al terminar, los demás equipos ya no tienen acceso,
+    /// así que el conteo se actualiza.
+    /// </summary>
+    [RelayCommand]
+    private async Task ChangeMasterPasswordAsync()
+    {
+        var change = new ChangeMasterPasswordViewModel(_account, _session, onClose: _dialogs.CloseCurrent);
+        await _dialogs.ShowAsync(change, "Cambiar contraseña maestra", width: 520, canClose: () => change.CanClose);
+
+        if (change.Result is { } result)
+        {
+            if (result.Completed) SetDeviceCount(1);
+            InfoMessage = "Contraseña maestra cambiada.";
+        }
+    }
 
     /// <summary>Lista de equipos en un diálogo; al quitar uno se actualiza el conteo de esta pantalla.</summary>
     [RelayCommand]
