@@ -3,7 +3,7 @@
         xmlns:shell="using:YesOrYesVault.Desktop.Shell"
         x:Class="YesOrYesVault.Desktop.Shell.MainWindow"
         x:DataType="shell:ShellViewModel"
-        Title="YesOrYesVault"
+        Title="Yes or Yes Vault"
         Width="980" Height="620"
         MinWidth="560" MinHeight="620"
         WindowStartupLocation="CenterScreen"
