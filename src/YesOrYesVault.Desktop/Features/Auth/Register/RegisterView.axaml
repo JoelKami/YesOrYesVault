@@ -17,92 +17,94 @@
         <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#6E6780" />
     </UserControl.Resources>
 
-    <Grid ColumnDefinitions="380,*">
+    <Grid ColumnDefinitions="380,*" Background="#100D16">
 
         <auth:AuthBrandPanel />
 
-        <ScrollViewer Grid.Column="1">
-            <StackPanel Width="400" Margin="0,36" Spacing="16" HorizontalAlignment="Center">
+        <Border Grid.Column="1" Classes="content-sheet">
+            <ScrollViewer>
+                <StackPanel Width="400" Margin="0,36" Spacing="16" HorizontalAlignment="Center">
 
-                <auth:StepIndicator CurrentStep="1" />
+                    <auth:StepIndicator CurrentStep="1" />
 
-                <StackPanel Spacing="6">
-                    <TextBlock Text="Crear cuenta" FontSize="26" FontWeight="Bold" Foreground="#F5F2FA" />
-                    <TextBlock Text="La contraseña maestra nunca sale de este equipo: ni Firebase la ve."
-                               FontSize="14" Foreground="#A39BB5" TextWrapping="Wrap" />
-                </StackPanel>
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Crear cuenta" FontSize="26" FontWeight="Bold" Foreground="#F5F2FA" />
+                        <TextBlock Text="La contraseña maestra nunca sale de este equipo: ni Firebase la ve."
+                                FontSize="14" Foreground="#A39BB5" TextWrapping="Wrap" />
+                    </StackPanel>
 
-                <controls:StatusPanel />
+                    <controls:StatusPanel />
 
-                <StackPanel Spacing="6">
-                    <TextBlock Classes="field-label" Text="Correo" />
-                    <TextBox Classes="field" PlaceholderText="nombre@correo.com" Text="{Binding Email}"
-                             IsEnabled="{Binding !IsBusy}" />
-                </StackPanel>
+                    <StackPanel Spacing="6">
+                        <TextBlock Classes="field-label" Text="Correo" />
+                        <TextBox Classes="field" PlaceholderText="nombre@correo.com" Text="{Binding Email}"
+                                IsEnabled="{Binding !IsBusy}" />
+                    </StackPanel>
 
-                <StackPanel Spacing="6">
-                    <TextBlock Classes="field-label" Text="Contraseña maestra" />
-                    <TextBox Classes="field" PasswordChar="•" RevealPassword="{Binding IsPasswordVisible}"
-                             Text="{Binding Password}" IsEnabled="{Binding !IsBusy}">
-                        <TextBox.InnerRightContent>
-                            <Button Classes="field-icon" Margin="0,0,4,0" ToolTip.Tip="Mostrar u ocultar"
-                                    Command="{Binding TogglePasswordVisibilityCommand}">
-                                <Panel>
-                                    <controls:StrokeIcon Data="{x:Static controls:Icons.Eye}" IsVisible="{Binding !IsPasswordVisible}" />
-                                    <controls:StrokeIcon Data="{x:Static controls:Icons.EyeOff}" IsVisible="{Binding IsPasswordVisible}" />
-                                </Panel>
-                            </Button>
-                        </TextBox.InnerRightContent>
-                    </TextBox>
+                    <StackPanel Spacing="6">
+                        <TextBlock Classes="field-label" Text="Contraseña maestra" />
+                        <TextBox Classes="field" PasswordChar="•" RevealPassword="{Binding IsPasswordVisible}"
+                                Text="{Binding Password}" IsEnabled="{Binding !IsBusy}">
+                            <TextBox.InnerRightContent>
+                                <Button Classes="field-icon" Margin="0,0,4,0" ToolTip.Tip="Mostrar u ocultar"
+                                        Command="{Binding TogglePasswordVisibilityCommand}">
+                                    <Panel>
+                                        <controls:StrokeIcon Data="{x:Static controls:Icons.Eye}" IsVisible="{Binding !IsPasswordVisible}" />
+                                        <controls:StrokeIcon Data="{x:Static controls:Icons.EyeOff}" IsVisible="{Binding IsPasswordVisible}" />
+                                    </Panel>
+                                </Button>
+                            </TextBox.InnerRightContent>
+                        </TextBox>
 
-                    <!-- Medidor de fuerza (mismos 6 niveles que el editor de credenciales) -->
-                    <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0" IsVisible="{Binding HasStrength}">
-                        <ItemsControl ItemsSource="{Binding StrengthSegments}" VerticalAlignment="Center">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <UniformGrid Columns="6" />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="media:IBrush">
-                                    <Border Height="4" CornerRadius="2" Margin="0,0,4,0" Background="{Binding}" />
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <TextBlock Grid.Column="1" Margin="8,0,0,0" FontSize="12" FontWeight="SemiBold"
-                                   Text="{Binding StrengthText}" Foreground="{Binding StrengthBrush}" />
-                    </Grid>
+                        <!-- Medidor de fuerza (mismos 6 niveles que el editor de credenciales) -->
+                        <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0" IsVisible="{Binding HasStrength}">
+                            <ItemsControl ItemsSource="{Binding StrengthSegments}" VerticalAlignment="Center">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Columns="6" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="media:IBrush">
+                                        <Border Height="4" CornerRadius="2" Margin="0,0,4,0" Background="{Binding}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Grid.Column="1" Margin="8,0,0,0" FontSize="12" FontWeight="SemiBold"
+                                    Text="{Binding StrengthText}" Foreground="{Binding StrengthBrush}" />
+                        </Grid>
 
-                    <!-- Requisitos -->
-                    <StackPanel Orientation="Horizontal" Spacing="16">
-                        <StackPanel Orientation="Horizontal" Spacing="5">
-                            <controls:StrokeIcon Data="{x:Static controls:Icons.Check}" Width="12" Height="12"
-                                                 TextElement.Foreground="{Binding MinLengthBrush}" />
-                            <TextBlock Text="{Binding MinLengthText}" FontSize="12" Foreground="#8E86A0" />
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Spacing="5">
-                            <controls:StrokeIcon Data="{x:Static controls:Icons.Check}" Width="12" Height="12"
-                                                 TextElement.Foreground="{Binding NoCommonWordsBrush}" />
-                            <TextBlock Text="Sin palabras comunes" FontSize="12" Foreground="#8E86A0" />
+                        <!-- Requisitos -->
+                        <StackPanel Orientation="Horizontal" Spacing="16">
+                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                <controls:StrokeIcon Data="{x:Static controls:Icons.Check}" Width="12" Height="12"
+                                                    TextElement.Foreground="{Binding MinLengthBrush}" />
+                                <TextBlock Text="{Binding MinLengthText}" FontSize="12" Foreground="#8E86A0" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                <controls:StrokeIcon Data="{x:Static controls:Icons.Check}" Width="12" Height="12"
+                                                    TextElement.Foreground="{Binding NoCommonWordsBrush}" />
+                                <TextBlock Text="Sin palabras comunes" FontSize="12" Foreground="#8E86A0" />
+                            </StackPanel>
                         </StackPanel>
                     </StackPanel>
-                </StackPanel>
 
-                <StackPanel Spacing="6">
-                    <TextBlock Classes="field-label" Text="Repetir contraseña" />
-                    <TextBox Classes="field" Classes.invalid="{Binding IsConfirmMismatch}" PasswordChar="•"
-                             Text="{Binding ConfirmPassword}" IsEnabled="{Binding !IsBusy}" />
-                    <TextBlock Classes="field-error" Text="No coinciden." IsVisible="{Binding IsConfirmMismatch}" />
-                </StackPanel>
+                    <StackPanel Spacing="6">
+                        <TextBlock Classes="field-label" Text="Repetir contraseña" />
+                        <TextBox Classes="field" Classes.invalid="{Binding IsConfirmMismatch}" PasswordChar="•"
+                                Text="{Binding ConfirmPassword}" IsEnabled="{Binding !IsBusy}" />
+                        <TextBlock Classes="field-error" Text="No coinciden." IsVisible="{Binding IsConfirmMismatch}" />
+                    </StackPanel>
 
-                <Button Classes="primary" Content="Continuar" IsDefault="True" Command="{Binding RegisterCommand}" />
+                    <Button Classes="primary" Content="Continuar" IsDefault="True" Command="{Binding RegisterCommand}" />
 
-                <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center">
-                    <TextBlock Text="¿Ya tienes cuenta?" FontSize="13" Foreground="#8E86A0" VerticalAlignment="Center" />
-                    <Button Classes="tertiary" Content="Iniciar sesión" Command="{Binding BackCommand}"
-                            IsEnabled="{Binding !IsBusy}" />
+                    <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center">
+                        <TextBlock Text="¿Ya tienes cuenta?" FontSize="13" Foreground="#8E86A0" VerticalAlignment="Center" />
+                        <Button Classes="tertiary" Content="Iniciar sesión" Command="{Binding BackCommand}"
+                                IsEnabled="{Binding !IsBusy}" />
+                    </StackPanel>
                 </StackPanel>
-            </StackPanel>
-        </ScrollViewer>
+            </ScrollViewer>
+        </Border>
     </Grid>
 </UserControl>

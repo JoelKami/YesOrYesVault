@@ -16,106 +16,108 @@
         <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#6E6780" />
     </UserControl.Resources>
 
-    <Grid ColumnDefinitions="380,*">
+    <Grid ColumnDefinitions="380,*" Background="#100D16">
 
         <auth:AuthBrandPanel PasswordAccepted="{Binding IsPasswordAccepted}"
                              WaitingFingerprint="{Binding WaitingFingerprint}"
                              FingerprintAccepted="{Binding FingerprintAccepted}" />
 
-        <ScrollViewer Grid.Column="1">
-            <StackPanel Width="380" Margin="0,48" Spacing="16" HorizontalAlignment="Center">
-
-                <StackPanel Spacing="6">
-                    <TextBlock Text="{Binding Title}" FontSize="26" FontWeight="Bold" Foreground="#F5F2FA" TextWrapping="Wrap" />
-                    <TextBlock Text="{Binding Subtitle}" FontSize="14" LineHeight="21" Foreground="#A39BB5" TextWrapping="Wrap" />
-                </StackPanel>
-
-                <controls:StatusPanel />
-
-                <StackPanel Spacing="16" IsVisible="{Binding !IsRegisteringDevice}">
-                    <StackPanel Spacing="6">
-                        <TextBlock Classes="field-label" Text="Correo" />
-                        <TextBox Classes="field" PlaceholderText="nombre@correo.com" Text="{Binding Email}"
-                                 IsEnabled="{Binding !IsBusy}" IsReadOnly="{Binding IsNewDevice}" />
-                    </StackPanel>
-
-                    <StackPanel Spacing="6" IsVisible="{Binding AsksForPassword}">
-                        <TextBlock Classes="field-label" Text="Contraseña maestra" />
-                        <TextBox Classes="field" PasswordChar="•" RevealPassword="{Binding IsPasswordVisible}"
-                                 Text="{Binding Password}" IsEnabled="{Binding !IsBusy}">
-                            <TextBox.InnerRightContent>
-                                <Button Classes="field-icon" Margin="0,0,4,0" ToolTip.Tip="Mostrar u ocultar"
-                                        Command="{Binding TogglePasswordVisibilityCommand}">
-                                    <Panel>
-                                        <controls:StrokeIcon Data="{x:Static controls:Icons.Eye}" IsVisible="{Binding !IsPasswordVisible}" />
-                                        <controls:StrokeIcon Data="{x:Static controls:Icons.EyeOff}" IsVisible="{Binding IsPasswordVisible}" />
-                                    </Panel>
-                                </Button>
-                            </TextBox.InnerRightContent>
-                        </TextBox>
-                    </StackPanel>
+        <Border Grid.Column="1" Classes="content-sheet">
+            <ScrollViewer>
+                <StackPanel Width="380" Margin="0,48" Spacing="16" HorizontalAlignment="Center">
 
                     <StackPanel Spacing="6">
-                        <TextBlock Classes="field-label" Text="Código de recuperación" />
-                        <TextBox Classes="field" PlaceholderText="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
-                                 Text="{Binding RecoveryCode}" IsEnabled="{Binding !IsBusy}"
-                                 FontFamily="Consolas, Cascadia Mono, monospace" />
-                        <TextBlock Text="El que se guardó en papel al crear la cuenta. Se aceptan minúsculas y sin guiones."
-                                   FontSize="12" Foreground="#6E6780" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Title}" FontSize="26" FontWeight="Bold" Foreground="#F5F2FA" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Subtitle}" FontSize="14" LineHeight="21" Foreground="#A39BB5" TextWrapping="Wrap" />
                     </StackPanel>
 
-                    <Button Classes="primary" IsDefault="True" Command="{Binding LoginCommand}">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <TextBlock Text="Entrar y registrar este equipo" VerticalAlignment="Center" />
-                            <controls:StrokeIcon Data="{x:Static controls:Icons.ArrowRight}" />
+                    <controls:StatusPanel />
+
+                    <StackPanel Spacing="16" IsVisible="{Binding !IsRegisteringDevice}">
+                        <StackPanel Spacing="6">
+                            <TextBlock Classes="field-label" Text="Correo" />
+                            <TextBox Classes="field" PlaceholderText="nombre@correo.com" Text="{Binding Email}"
+                                    IsEnabled="{Binding !IsBusy}" IsReadOnly="{Binding IsNewDevice}" />
                         </StackPanel>
-                    </Button>
 
-                    <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center" Margin="0,6,0,0">
-                        <TextBlock Text="{Binding BackQuestion}" FontSize="13" Foreground="#8E86A0" VerticalAlignment="Center" />
-                        <Button Classes="tertiary" Content="{Binding BackText}" Command="{Binding BackCommand}"
-                                IsEnabled="{Binding !IsBusy}" />
+                        <StackPanel Spacing="6" IsVisible="{Binding AsksForPassword}">
+                            <TextBlock Classes="field-label" Text="Contraseña maestra" />
+                            <TextBox Classes="field" PasswordChar="•" RevealPassword="{Binding IsPasswordVisible}"
+                                    Text="{Binding Password}" IsEnabled="{Binding !IsBusy}">
+                                <TextBox.InnerRightContent>
+                                    <Button Classes="field-icon" Margin="0,0,4,0" ToolTip.Tip="Mostrar u ocultar"
+                                            Command="{Binding TogglePasswordVisibilityCommand}">
+                                        <Panel>
+                                            <controls:StrokeIcon Data="{x:Static controls:Icons.Eye}" IsVisible="{Binding !IsPasswordVisible}" />
+                                            <controls:StrokeIcon Data="{x:Static controls:Icons.EyeOff}" IsVisible="{Binding IsPasswordVisible}" />
+                                        </Panel>
+                                    </Button>
+                                </TextBox.InnerRightContent>
+                            </TextBox>
+                        </StackPanel>
+
+                        <StackPanel Spacing="6">
+                            <TextBlock Classes="field-label" Text="Código de recuperación" />
+                            <TextBox Classes="field" PlaceholderText="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
+                                    Text="{Binding RecoveryCode}" IsEnabled="{Binding !IsBusy}"
+                                    FontFamily="Consolas, Cascadia Mono, monospace" />
+                            <TextBlock Text="El que se guardó en papel al crear la cuenta. Se aceptan minúsculas y sin guiones."
+                                    FontSize="12" Foreground="#6E6780" TextWrapping="Wrap" />
+                        </StackPanel>
+
+                        <Button Classes="primary" IsDefault="True" Command="{Binding LoginCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="Entrar y registrar este equipo" VerticalAlignment="Center" />
+                                <controls:StrokeIcon Data="{x:Static controls:Icons.ArrowRight}" />
+                            </StackPanel>
+                        </Button>
+
+                        <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center" Margin="0,6,0,0">
+                            <TextBlock Text="{Binding BackQuestion}" FontSize="13" Foreground="#8E86A0" VerticalAlignment="Center" />
+                            <Button Classes="tertiary" Content="{Binding BackText}" Command="{Binding BackCommand}"
+                                    IsEnabled="{Binding !IsBusy}" />
+                        </StackPanel>
                     </StackPanel>
+
+                    <!-- Registro del equipo: las dos huellas con su estado -->
+                    <Border Background="#1E1A28" BorderBrush="#2E2840" BorderThickness="1" CornerRadius="14" Padding="18"
+                            IsVisible="{Binding IsRegisteringDevice}">
+                        <StackPanel Spacing="14">
+                            <Grid ColumnDefinitions="Auto,*">
+                                <Border Width="40" Height="40" CornerRadius="20" BorderThickness="2"
+                                        BorderBrush="{Binding FirstBrush}" Margin="0,0,14,0">
+                                    <Panel>
+                                        <controls:StrokeIcon Data="{x:Static controls:Icons.Fingerprint}" Width="20" Height="20"
+                                                            TextElement.Foreground="{Binding FirstBrush}" IsVisible="{Binding !FirstDone}" />
+                                        <controls:StrokeIcon Data="{x:Static controls:Icons.Check}" Width="18" Height="18"
+                                                            TextElement.Foreground="#D65A8B" IsVisible="{Binding FirstDone}" />
+                                    </Panel>
+                                </Border>
+                                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="Huella 1 de 2" FontSize="13" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding FirstText}" FontSize="12" Foreground="#8E86A0" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid ColumnDefinitions="Auto,*">
+                                <Border Width="40" Height="40" CornerRadius="20" BorderThickness="2"
+                                        BorderBrush="{Binding SecondBrush}" Margin="0,0,14,0">
+                                    <Panel>
+                                        <controls:StrokeIcon Data="{x:Static controls:Icons.Fingerprint}" Width="20" Height="20"
+                                                            TextElement.Foreground="{Binding SecondBrush}" IsVisible="{Binding !SecondDone}" />
+                                        <controls:StrokeIcon Data="{x:Static controls:Icons.Check}" Width="18" Height="18"
+                                                            TextElement.Foreground="#D65A8B" IsVisible="{Binding SecondDone}" />
+                                    </Panel>
+                                </Border>
+                                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock Text="Huella 2 de 2" FontSize="13" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding SecondText}" FontSize="12" Foreground="#8E86A0" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
-
-                <!-- Registro del equipo: las dos huellas con su estado -->
-                <Border Background="#1E1A28" BorderBrush="#2E2840" BorderThickness="1" CornerRadius="14" Padding="18"
-                        IsVisible="{Binding IsRegisteringDevice}">
-                    <StackPanel Spacing="14">
-                        <Grid ColumnDefinitions="Auto,*">
-                            <Border Width="40" Height="40" CornerRadius="20" BorderThickness="2"
-                                    BorderBrush="{Binding FirstBrush}" Margin="0,0,14,0">
-                                <Panel>
-                                    <controls:StrokeIcon Data="{x:Static controls:Icons.Fingerprint}" Width="20" Height="20"
-                                                         TextElement.Foreground="{Binding FirstBrush}" IsVisible="{Binding !FirstDone}" />
-                                    <controls:StrokeIcon Data="{x:Static controls:Icons.Check}" Width="18" Height="18"
-                                                         TextElement.Foreground="#D65A8B" IsVisible="{Binding FirstDone}" />
-                                </Panel>
-                            </Border>
-                            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                                <TextBlock Text="Huella 1 de 2" FontSize="13" FontWeight="SemiBold" />
-                                <TextBlock Text="{Binding FirstText}" FontSize="12" Foreground="#8E86A0" TextWrapping="Wrap" />
-                            </StackPanel>
-                        </Grid>
-
-                        <Grid ColumnDefinitions="Auto,*">
-                            <Border Width="40" Height="40" CornerRadius="20" BorderThickness="2"
-                                    BorderBrush="{Binding SecondBrush}" Margin="0,0,14,0">
-                                <Panel>
-                                    <controls:StrokeIcon Data="{x:Static controls:Icons.Fingerprint}" Width="20" Height="20"
-                                                         TextElement.Foreground="{Binding SecondBrush}" IsVisible="{Binding !SecondDone}" />
-                                    <controls:StrokeIcon Data="{x:Static controls:Icons.Check}" Width="18" Height="18"
-                                                         TextElement.Foreground="#D65A8B" IsVisible="{Binding SecondDone}" />
-                                </Panel>
-                            </Border>
-                            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                                <TextBlock Text="Huella 2 de 2" FontSize="13" FontWeight="SemiBold" />
-                                <TextBlock Text="{Binding SecondText}" FontSize="12" Foreground="#8E86A0" TextWrapping="Wrap" />
-                            </StackPanel>
-                        </Grid>
-                    </StackPanel>
-                </Border>
-            </StackPanel>
-        </ScrollViewer>
+            </ScrollViewer>
+        </Border>
     </Grid>
 </UserControl>

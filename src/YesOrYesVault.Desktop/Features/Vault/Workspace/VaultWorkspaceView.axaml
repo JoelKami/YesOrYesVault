@@ -14,10 +14,11 @@
         </Style>
     </UserControl.Styles>
 
-    <Grid ColumnDefinitions="250,*">
+    <!-- Fondo oscuro (mismo que la barra de título y la lateral): se ve detrás de la esquina redondeada -->
+    <Grid ColumnDefinitions="250,*" Background="#100D16">
 
-        <!-- Barra lateral -->
-        <Border Grid.Column="0" Classes="sidebar">
+        <!-- Barra lateral (sin línea divisoria: la separa la hoja de la derecha) -->
+        <Border Grid.Column="0" Classes="sidebar" BorderThickness="0">
             <DockPanel>
 
                 <!-- Abajo: selector de organización y usuario -->
@@ -172,13 +173,15 @@
             </DockPanel>
         </Border>
 
-        <!-- Página actual -->
-        <Grid Grid.Column="1">
-            <ContentControl Classes="page-host" Content="{Binding CurrentPage}" />
+        <!-- Página actual, en la hoja con la esquina superior izquierda redondeada -->
+        <Border Grid.Column="1" Classes="content-sheet">
+            <Grid>
+                <ContentControl Classes="page-host" Content="{Binding CurrentPage}" />
 
-            <!-- Avisos del workspace y de la página abierta, apilados (el más reciente arriba) -->
-            <controls:ToastHost PrimarySource="{Binding}" SecondarySource="{Binding CurrentPage}"
-                                VerticalAlignment="Bottom" Margin="24" />
-        </Grid>
+                <!-- Avisos del workspace y de la página abierta, apilados (el más reciente arriba) -->
+                <controls:ToastHost PrimarySource="{Binding}" SecondarySource="{Binding CurrentPage}"
+                                    VerticalAlignment="Bottom" Margin="24" />
+            </Grid>
+        </Border>
     </Grid>
 </UserControl>
