@@ -173,7 +173,8 @@
                                     <controls:StrokeIcon Classes="profile-icon" Data="{x:Static controls:Icons.Lock}" />
                                     <TextBlock Grid.Column="1" Classes="profile-key" Text="Contraseña maestra" />
                                     <TextBlock Grid.Column="2" Classes="profile-value-muted" Text="Solo tú la conoces" />
-                                    <Button Grid.Column="3" Classes="soon" Content="Cambiar" />
+                                    <Button Grid.Column="3" Content="Cambiar" Margin="12,0,0,0" VerticalAlignment="Center"
+                                        Command="{Binding ChangeMasterPasswordCommand}" />
                                 </Grid>
 
                                 <Border Classes="profile-divider" />

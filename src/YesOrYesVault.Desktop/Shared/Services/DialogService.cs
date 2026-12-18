@@ -21,7 +21,12 @@ public sealed class DialogService
     /// <param name="edgeToEdge">
     /// true = sin margen interno: la vista dibuja sus propios bordes (p. ej. paneles laterales o pie fijo).
     /// </param>
-    public async Task ShowAsync(ViewModelBase content, string title, double width = 540, bool edgeToEdge = false)
+    /// <param name="canClose">
+    /// Si devuelve false, el diálogo no se cierra (ni con Esc, ni con la X, ni con <see cref="CloseCurrent"/>).
+    /// Sirve p. ej. para no perder un código de recuperación que aún no se confirma como guardado.
+    /// </param>
+    public async Task ShowAsync(
+        ViewModelBase content, string title, double width = 540, bool edgeToEdge = false, Func<bool>? canClose = null)
     {
         if (_owner is null) return;
 
@@ -33,7 +38,6 @@ public sealed class DialogService
             SizeToContent = SizeToContent.Height,
             CanResize = false,
             ShowInTaskbar = false,
-            Icon = _owner.Icon,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Content = edgeToEdge
                 ? new ContentControl { Content = content }
@@ -45,6 +49,13 @@ public sealed class DialogService
         };
 
         window.Opened += (_, _) => WindowsTitleBar.Apply(window);
+        if (canClose is not null)
+        {
+            window.Closing += (_, e) =>
+            {
+                if (!canClose()) e.Cancel = true;
+            };
+        }
         window.KeyDown += (_, e) =>
         {
             if (e.Key == Key.Escape) window.Close();
