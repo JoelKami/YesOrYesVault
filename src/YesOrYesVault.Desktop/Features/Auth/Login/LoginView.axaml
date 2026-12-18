@@ -16,73 +16,75 @@
         <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#6E6780" />
     </UserControl.Resources>
 
-    <Grid ColumnDefinitions="380,*">
+    <Grid ColumnDefinitions="380,*" Background="#100D16">
 
         <auth:AuthBrandPanel PasswordAccepted="{Binding IsPasswordAccepted}"
                              FingerprintAccepted="{Binding IsFingerprintAccepted}"
                              WaitingFingerprint="{Binding IsWaitingFingerprint}" />
 
-        <ScrollViewer Grid.Column="1">
-            <StackPanel Width="380" Margin="0,48" Spacing="16" HorizontalAlignment="Center">
+        <Border Grid.Column="1" Classes="content-sheet">
+            <ScrollViewer>
+                <StackPanel Width="380" Margin="0,48" Spacing="16" HorizontalAlignment="Center">
 
-                <StackPanel Spacing="6">
-                    <TextBlock Text="Iniciar sesión" FontSize="26" FontWeight="Bold" Foreground="#F5F2FA" />
-                    <TextBlock Text="Después de la contraseña se pedirá la huella." FontSize="14" Foreground="#A39BB5" />
-                </StackPanel>
-
-                <controls:StatusPanel />
-
-                <StackPanel Spacing="6">
-                    <TextBlock Classes="field-label" Text="Correo" />
-                    <TextBox Classes="field" PlaceholderText="nombre@correo.com" Text="{Binding Email}"
-                             IsEnabled="{Binding !IsBusy}" />
-                </StackPanel>
-
-                <StackPanel Spacing="6">
-                    <TextBlock Classes="field-label" Text="Contraseña maestra" />
-                    <TextBox Classes="field" PasswordChar="•" RevealPassword="{Binding IsPasswordVisible}"
-                             Text="{Binding Password}" IsEnabled="{Binding !IsBusy}">
-                        <TextBox.InnerRightContent>
-                            <Button Classes="field-icon" Margin="0,0,4,0" ToolTip.Tip="Mostrar u ocultar"
-                                    Command="{Binding TogglePasswordVisibilityCommand}">
-                                <Panel>
-                                    <controls:StrokeIcon Data="{x:Static controls:Icons.Eye}" IsVisible="{Binding !IsPasswordVisible}" />
-                                    <controls:StrokeIcon Data="{x:Static controls:Icons.EyeOff}" IsVisible="{Binding IsPasswordVisible}" />
-                                </Panel>
-                            </Button>
-                        </TextBox.InnerRightContent>
-                    </TextBox>
-                </StackPanel>
-
-                <!-- Principal -->
-                <Button Classes="primary" IsDefault="True" Command="{Binding LoginCommand}">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <TextBlock Text="Entrar" VerticalAlignment="Center" />
-                        <controls:StrokeIcon Data="{x:Static controls:Icons.ArrowRight}" />
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Iniciar sesión" FontSize="26" FontWeight="Bold" Foreground="#F5F2FA" />
+                        <TextBlock Text="Después de la contraseña se pedirá la huella." FontSize="14" Foreground="#A39BB5" />
                     </StackPanel>
-                </Button>
 
-                <Grid ColumnDefinitions="*,Auto,*">
-                    <Border Height="1" Background="#2E2840" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="1" Text="o" FontSize="12" Foreground="#6E6780" Margin="12,0" />
-                    <Border Grid.Column="2" Height="1" Background="#2E2840" VerticalAlignment="Center" />
-                </Grid>
+                    <controls:StatusPanel />
 
-                <!-- Secundario -->
-                <Button Classes="secondary" Command="{Binding GoToRecoveryLoginCommand}" IsEnabled="{Binding !IsBusy}">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <controls:StrokeIcon Data="{x:Static controls:Icons.Key}" />
-                        <TextBlock Text="Entrar con código de recuperación" VerticalAlignment="Center" />
+                    <StackPanel Spacing="6">
+                        <TextBlock Classes="field-label" Text="Correo" />
+                        <TextBox Classes="field" PlaceholderText="nombre@correo.com" Text="{Binding Email}"
+                                IsEnabled="{Binding !IsBusy}" />
                     </StackPanel>
-                </Button>
 
-                <!-- Terciario -->
-                <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center" Margin="0,6,0,0">
-                    <TextBlock Text="¿Aún no tienes cuenta?" FontSize="13" Foreground="#8E86A0" VerticalAlignment="Center" />
-                    <Button Classes="tertiary" Content="Crear cuenta" Command="{Binding GoToRegisterCommand}"
-                            IsEnabled="{Binding !IsBusy}" />
+                    <StackPanel Spacing="6">
+                        <TextBlock Classes="field-label" Text="Contraseña maestra" />
+                        <TextBox Classes="field" PasswordChar="•" RevealPassword="{Binding IsPasswordVisible}"
+                                Text="{Binding Password}" IsEnabled="{Binding !IsBusy}">
+                            <TextBox.InnerRightContent>
+                                <Button Classes="field-icon" Margin="0,0,4,0" ToolTip.Tip="Mostrar u ocultar"
+                                        Command="{Binding TogglePasswordVisibilityCommand}">
+                                    <Panel>
+                                        <controls:StrokeIcon Data="{x:Static controls:Icons.Eye}" IsVisible="{Binding !IsPasswordVisible}" />
+                                        <controls:StrokeIcon Data="{x:Static controls:Icons.EyeOff}" IsVisible="{Binding IsPasswordVisible}" />
+                                    </Panel>
+                                </Button>
+                            </TextBox.InnerRightContent>
+                        </TextBox>
+                    </StackPanel>
+
+                    <!-- Principal -->
+                    <Button Classes="primary" IsDefault="True" Command="{Binding LoginCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="Entrar" VerticalAlignment="Center" />
+                            <controls:StrokeIcon Data="{x:Static controls:Icons.ArrowRight}" />
+                        </StackPanel>
+                    </Button>
+
+                    <Grid ColumnDefinitions="*,Auto,*">
+                        <Border Height="1" Background="#2E2840" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="o" FontSize="12" Foreground="#6E6780" Margin="12,0" />
+                        <Border Grid.Column="2" Height="1" Background="#2E2840" VerticalAlignment="Center" />
+                    </Grid>
+
+                    <!-- Secundario -->
+                    <Button Classes="secondary" Command="{Binding GoToRecoveryLoginCommand}" IsEnabled="{Binding !IsBusy}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <controls:StrokeIcon Data="{x:Static controls:Icons.Key}" />
+                            <TextBlock Text="Entrar con código de recuperación" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <!-- Terciario -->
+                    <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center" Margin="0,6,0,0">
+                        <TextBlock Text="¿Aún no tienes cuenta?" FontSize="13" Foreground="#8E86A0" VerticalAlignment="Center" />
+                        <Button Classes="tertiary" Content="Crear cuenta" Command="{Binding GoToRegisterCommand}"
+                                IsEnabled="{Binding !IsBusy}" />
+                    </StackPanel>
                 </StackPanel>
-            </StackPanel>
-        </ScrollViewer>
+            </ScrollViewer>
+        </Border>
     </Grid>
 </UserControl>

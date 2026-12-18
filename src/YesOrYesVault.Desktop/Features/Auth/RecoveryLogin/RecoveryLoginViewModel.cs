@@ -48,7 +48,7 @@ public partial class RecoveryLoginViewModel : ViewModelBase
 
     public string Subtitle => IsNewDevice
         ? "La contraseña es correcta, pero esta PC no tiene la llave de la cuenta (equipo nuevo, Windows reinstalado o Windows Hello reconfigurado). Con el código de recuperación se registra de nuevo."
-        : "Para cuando la huella ya no funciona (equipo nuevo, Windows reinstalado, Windows Hello reconfigurado…).   Al entrar, si es el mismo equipo se actualiza su registro, si es otro se registra uno nuevo.";
+        : "Para cuando la huella ya no funciona (Windows reinstalado, Windows Hello reconfigurado…).";
 
     public string BackQuestion => IsNewDevice ? "¿Es otra cuenta?" : "¿La huella sí funciona?";
 

@@ -5,7 +5,7 @@
              x:Class="YesOrYesVault.Desktop.Features.Auth.Shared.AuthBrandPanel"
              xmlns:shared="using:YesOrYesVault.Desktop.Shared">
 
-    <Border Background="#100D16" BorderBrush="#2E2840" BorderThickness="0,0,1,0" Padding="40,48">
+    <Border Background="#100D16" Padding="40,48">
         <DockPanel>
             <!-- Pie del panel: cifrado y versión -->
             <StackPanel DockPanel.Dock="Bottom" Spacing="4">

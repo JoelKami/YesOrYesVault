@@ -1,0 +1,61 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:YesOrYesVault.Desktop.Features.Profile"
+             xmlns:controls="using:YesOrYesVault.Desktop.Shared.Controls"
+             x:Class="YesOrYesVault.Desktop.Features.Profile.RegenerateRecoveryCodeView"
+             x:DataType="vm:RegenerateRecoveryCodeViewModel">
+
+    <StackPanel Spacing="16">
+
+        <!-- ─── Paso 1: contraseña ─────────────────────────────────────────── -->
+        <StackPanel Spacing="16" IsVisible="{Binding IsForm}">
+            <StackPanel Spacing="4">
+                <TextBlock Classes="title" FontSize="20" Text="Código de recuperación nuevo" />
+                <TextBlock Classes="subtitle" TextWrapping="Wrap"
+                           Text="Al generarlo, el código anterior deja de servir. Tus equipos siguen funcionando igual." />
+            </StackPanel>
+
+            <StackPanel Spacing="6">
+                <TextBlock Classes="field-label" Text="Contraseña maestra" />
+                <TextBox Classes="field" PasswordChar="•" Text="{Binding Password}" IsEnabled="{Binding !IsBusy}" />
+            </StackPanel>
+
+            <controls:StatusPanel />
+
+            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                <Button Content="Cancelar" Command="{Binding CancelCommand}" IsEnabled="{Binding !IsBusy}" />
+                <Button Classes="accent" Content="Generar código" IsDefault="True" Command="{Binding GenerateCommand}" />
+            </StackPanel>
+        </StackPanel>
+
+        <!-- ─── Paso 2: código nuevo ───────────────────────────────────────── -->
+        <StackPanel Spacing="16" IsVisible="{Binding IsDone}">
+            <StackPanel Spacing="4">
+                <TextBlock Classes="title" FontSize="20" Text="Tu código nuevo" />
+                <TextBlock Classes="subtitle" TextWrapping="Wrap"
+                           Text="El anterior ya no sirve. Este solo se muestra esta vez." />
+            </StackPanel>
+
+            <!-- TextBox de solo lectura para poder seleccionarlo -->
+            <Border Background="#100D16" BorderBrush="#D65A8B" BorderThickness="1" CornerRadius="12" Padding="16,14">
+                <TextBox Text="{Binding RecoveryCode}" IsReadOnly="True" TextWrapping="Wrap"
+                         HorizontalContentAlignment="Center" FontSize="18" FontWeight="SemiBold"
+                         FontFamily="Consolas, Cascadia Mono, monospace" Foreground="#F5F2FA"
+                         Background="Transparent" BorderThickness="0" Padding="0" />
+            </Border>
+
+            <Border Background="#33E0B25E" BorderBrush="#66E8B65E" BorderThickness="1" CornerRadius="10" Padding="14,10">
+                <Grid ColumnDefinitions="Auto,*">
+                    <controls:StrokeIcon Data="{x:Static controls:Icons.AlertCircle}" Width="18" Height="18"
+                                         VerticalAlignment="Top" Margin="0,1,10,0" TextElement.Foreground="#E8B65E" />
+                    <TextBlock Grid.Column="1" TextWrapping="Wrap" FontSize="13" LineHeight="19" Foreground="#F3DFB4"
+                               Text="Hay que imprimirlo o escribirlo en papel y guardarlo fuera de esta PC. No en un archivo de texto ni en una captura de pantalla." />
+                </Grid>
+            </Border>
+
+            <CheckBox Content="Ya lo guardé en un lugar seguro" IsChecked="{Binding Saved}" />
+
+            <Button Classes="accent" Content="Listo" HorizontalAlignment="Right" Command="{Binding FinishCommand}" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>
