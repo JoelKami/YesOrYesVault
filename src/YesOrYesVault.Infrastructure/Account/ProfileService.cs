@@ -36,6 +36,13 @@ public sealed class ProfileService
             doc?.GetTimestamp("fecha_registro"));
     }
 
+    /// <summary>Cuándo se generó el código de recuperación vigente (una lectura).</summary>
+    public async Task<DateTimeOffset?> GetRecoveryCreatedAtAsync(VaultSession session, CancellationToken ct = default)
+    {
+        var doc = await _db.GetAsync(FirestorePaths.Recuperacion(session.Uid), ct);
+        return doc?.GetTimestamp("fecha_creacion");
+    }
+
     /// <summary>Cuántos equipos tienen una copia de la llave privada (una lectura de la colección).</summary>
     public async Task<int> CountDevicesAsync(VaultSession session, CancellationToken ct = default)
     {

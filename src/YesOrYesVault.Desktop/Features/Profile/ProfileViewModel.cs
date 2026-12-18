@@ -10,8 +10,8 @@ namespace YesOrYesVault.Desktop.Features.Profile;
 
 /// <summary>
 /// Perfil del usuario: nombre (editable), correo, seguridad y organizaciones.
-/// Cambiar la contraseña maestra y ver los dispositivos se abren en diálogos; generar un código de
-/// recuperación ya tiene su lugar en la pantalla, pero se implementa después (botón desactivado).
+/// Cambiar la contraseña maestra, ver los dispositivos y generar un código de recuperación nuevo
+/// se abren en diálogos.
 /// Cerrar sesión se queda solo en la barra lateral.
 /// </summary>
 public partial class ProfileViewModel : ViewModelBase
@@ -39,6 +39,7 @@ public partial class ProfileViewModel : ViewModelBase
         Name = session.NombreCompleto;
         EditableName = Name;
         DevicesText = "…";
+        RecoveryText = "Para entrar si pierdes tu equipo (o es uno nuevo)";
         Organizations = organizations
             .Select(o => new ProfileOrgRow(o.Name, o.IsCreatedBy(session.Uid) ? $"{o.RoleLabel} · la creaste" : o.RoleLabel))
             .ToList();
@@ -51,6 +52,7 @@ public partial class ProfileViewModel : ViewModelBase
             MemberSince = $"Cuenta creada en {date.ToLocalTime().ToString("MMMM 'de' yyyy", Spanish)}";
 
         SetDeviceCount(await _profiles.CountDevicesAsync(_session));
+        SetRecoveryDate(await _profiles.GetRecoveryCreatedAtAsync(_session));
     });
 
     // ─── Encabezado ──────────────────────────────────────────────────────────
@@ -133,6 +135,30 @@ public partial class ProfileViewModel : ViewModelBase
     private void SetDeviceCount(int count) =>
         DevicesText = count == 1 ? "1 equipo con acceso" : $"{count} equipos con acceso";
 
+    // ─── Código de recuperación ──────────────────────────────────────────────
+
+    [ObservableProperty]
+    public partial string RecoveryText { get; set; }
+
+    private void SetRecoveryDate(DateTimeOffset? date)
+    {
+        if (date is { } d) RecoveryText = $"Generado el {d.ToLocalTime():dd/MM/yyyy}";
+    }
+
+    /// <summary>Código nuevo en un diálogo; el anterior deja de servir al guardarse.</summary>
+    [RelayCommand]
+    private async Task RegenerateRecoveryCodeAsync()
+    {
+        var regenerate = new RegenerateRecoveryCodeViewModel(_account, _session, onClose: _dialogs.CloseCurrent);
+        await _dialogs.ShowAsync(regenerate, "Código de recuperación nuevo", width: 520, canClose: () => regenerate.CanClose);
+
+        if (regenerate.CreatedAt is { } createdAt)
+        {
+            SetRecoveryDate(createdAt);
+            InfoMessage = "Código de recuperación nuevo generado. El anterior ya no sirve.";
+        }
+    }
+
     /// <summary>
     /// Cambio de contraseña maestra en un diálogo. Al terminar, los demás equipos ya no tienen acceso,
     /// así que el conteo se actualiza.
@@ -146,6 +172,7 @@ public partial class ProfileViewModel : ViewModelBase
         if (change.Result is { } result)
         {
             if (result.Completed) SetDeviceCount(1);
+            SetRecoveryDate(DateTimeOffset.Now);
             InfoMessage = "Contraseña maestra cambiada.";
         }
     }

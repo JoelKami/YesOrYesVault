@@ -207,8 +207,9 @@
                                     <TextBlock Grid.Column="1" Classes="profile-key">
                                         <Run Text="Código de" /><LineBreak /><Run Text="recuperación" />
                                     </TextBlock>
-                                    <TextBlock Grid.Column="2" Classes="profile-value-muted" Text="Para entrar si pierdes tu equipo (o es uno nuevo)" />
-                                    <Button Grid.Column="3" Classes="soon" Content="Generar nuevo" />
+                                    <TextBlock Grid.Column="2" Classes="profile-value-muted" Text="{Binding RecoveryText}" />
+                                    <Button Grid.Column="3" Content="Generar nuevo" Margin="12,0,0,0" VerticalAlignment="Center"
+                                            Command="{Binding RegenerateRecoveryCodeCommand}" />
                                 </Grid>
                             </StackPanel>
                         </Border>
