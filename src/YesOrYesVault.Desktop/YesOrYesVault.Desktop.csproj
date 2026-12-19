@@ -8,6 +8,10 @@
     <ApplicationIcon>Assets\YesOrYesVault.ico</ApplicationIcon>
     <Version>0.3.0</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion> <!-- Evita que .NET agregue "+hashdelcommit" a la versión informativa -->
+    <AssemblyTitle>Yes or Yes Vault</AssemblyTitle>
+    <Product>Yes or Yes Vault</Product>
+    <Company>JoelKami</Company>
+    <Copyright>© 2026 JoelKami · Licencia MIT</Copyright>
   </PropertyGroup>
 
   <ItemGroup>
