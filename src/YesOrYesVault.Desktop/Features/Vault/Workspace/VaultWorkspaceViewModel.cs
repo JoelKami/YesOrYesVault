@@ -86,10 +86,11 @@ public partial class VaultWorkspaceViewModel : ViewModelBase, ISessionPage
     {
         if (_suppressOrgSelection || value is null) return;
 
+        // Al cambiar de organización se abre su "General" (o la primera bóveda); sin ninguna, la personal
         _ = RunAsync(async () =>
         {
             await LoadOrganizationContextAsync(value);
-            await OpenPersonalCoreAsync();
+            await OpenDefaultSharedOrPersonalAsync();
         }, busyMessage: $"Cambiando a {value.Name}…");
     }
 
@@ -189,7 +190,7 @@ public partial class VaultWorkspaceViewModel : ViewModelBase, ISessionPage
             {
                 await LoadOrganizationsAsync(null);
                 if (Organizations.Count == 0) ShowWelcome();
-                else await OpenPersonalCoreAsync();
+                else await OpenDefaultSharedOrPersonalAsync();
                 InfoMessage = $"La organización “{name}” fue eliminada.";
             }, busyMessage: "Actualizando…"),
             vaultCount: SharedVaults.Count);
@@ -338,13 +339,13 @@ public partial class VaultWorkspaceViewModel : ViewModelBase, ISessionPage
                 }
                 else
                 {
-                    await OpenPersonalCoreAsync();
+                    await OpenDefaultSharedOrPersonalAsync();
                 }
             }, busyMessage: "Abriendo la bóveda…"),
             onDeleted: name => _ = RunAsync(async () =>
             {
                 await RefreshSharedVaultsCoreAsync();
-                await OpenPersonalCoreAsync();
+                await OpenDefaultSharedOrPersonalAsync();
                 InfoMessage = $"La bóveda “{name}” fue eliminada.";
             }, busyMessage: "Actualizando…"));
         CurrentPage = page;

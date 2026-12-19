@@ -32,8 +32,9 @@
 
     <Grid RowDefinitions="*,Auto" Margin="24,20,24,24">
 
-        <ScrollViewer>
-            <StackPanel Spacing="16">
+        <Grid>
+        <ScrollViewer x:Name="ContentScroll" VerticalScrollBarVisibility="Hidden">
+            <StackPanel Spacing="16" Margin="0,0,0,12">
 
                 <TextBlock Classes="title">
                     <Run Text="Ajustes de " />
@@ -120,6 +121,9 @@
                 </Grid>
             </StackPanel>
         </ScrollViewer>
+
+        <controls:ScrollHints Target="{Binding #ContentScroll}" ScrollStep="160" />
+        </Grid>
 
         <controls:StatusPanel Grid.Row="1" Margin="0,12,0,0" />
     </Grid>

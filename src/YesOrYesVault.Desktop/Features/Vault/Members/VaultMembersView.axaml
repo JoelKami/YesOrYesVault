@@ -21,8 +21,10 @@
         <Button Classes="link" Content="← Volver a la bóveda" Command="{Binding BackCommand}"
                 HorizontalAlignment="Left" IsEnabled="{Binding !IsBusy}" />
 
-        <ScrollViewer Grid.Row="1" Margin="0,8,0,0">
-            <StackPanel Spacing="16">
+        <!-- Sin barra visible: chevrones para subir y bajar cuando hay más contenido -->
+        <Grid Grid.Row="1" Margin="0,8,0,0">
+        <ScrollViewer x:Name="ContentScroll" VerticalScrollBarVisibility="Hidden">
+            <StackPanel Spacing="16" Margin="0,0,0,12">
 
                 <TextBlock Classes="title">
                     <Run Text="Ajustes de " />
@@ -105,6 +107,9 @@
                 </Grid>
             </StackPanel>
         </ScrollViewer>
+
+        <controls:ScrollHints Target="{Binding #ContentScroll}" ScrollStep="160" />
+        </Grid>
 
         <controls:StatusPanel Grid.Row="2" Margin="0,12,0,0" />
     </Grid>
