@@ -40,26 +40,29 @@
         <Style Selector="ItemsControl.profile-list ContentPresenter:nth-child(1) Border.profile-row">
             <Setter Property="BorderThickness" Value="0" />
         </Style>
-        <!-- Botones de lo que aún no está implementado -->
-        <Style Selector="Button.soon">
-            <Setter Property="IsEnabled" Value="False" />
-            <Setter Property="ToolTip.Tip" Value="Próximamente" />
-            <Setter Property="ToolTip.ShowOnDisabled" Value="True" />
-            <Setter Property="Margin" Value="12,0,0,0" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
         <Style Selector="TextBlock.profile-value-muted">
             <Setter Property="Foreground" Value="#8E86A0" />
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         </Style>
-        <!-- Etiqueta pequeña verde azulada ("verificado", "Windows Hello") -->
+        <!-- Etiqueta pequeña verde azulada ("verificado", "Windows Hello"); a la derecha de su columna -->
         <Style Selector="Border.profile-tag">
             <Setter Property="Background" Value="#1E3B39" />
             <Setter Property="CornerRadius" Value="4" />
             <Setter Property="Padding" Value="6,1" />
             <Setter Property="Margin" Value="8,0,0,0" />
             <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+        </Style>
+        <!--
+            Botón de acción de una fila: ocupa todo el ancho de la columna compartida "Action"
+            (Grid.IsSharedSizeScope en el Grid de columnas), así todos miden lo que el más ancho.
+        -->
+        <Style Selector="Button.profile-action">
+            <Setter Property="Margin" Value="12,0,0,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
         </Style>
         <Style Selector="Border.profile-tag > TextBlock">
             <Setter Property="FontSize" Value="11" />
@@ -93,7 +96,7 @@
                     Dos columnas: cuenta y organizaciones | seguridad. En ventanas angostas la columna
                     de seguridad pasa debajo (se acomoda en el code-behind según el ancho).
                 -->
-                <Grid x:Name="Columns" ColumnDefinitions="*,20,*" RowDefinitions="Auto,Auto">
+                <Grid x:Name="Columns" ColumnDefinitions="*,20,*" RowDefinitions="Auto,Auto" Grid.IsSharedSizeScope="True">
 
                     <!-- ─── Columna izquierda ───────────────────────────────── -->
                     <StackPanel x:Name="LeftColumn" Spacing="10">
@@ -101,34 +104,50 @@
                         <Border Classes="panel" Padding="0">
                             <StackPanel>
                                 <!-- Nombre: se edita en la misma fila -->
-                                <Grid ColumnDefinitions="Auto,110,*,Auto" Margin="16,10" MinHeight="36">
+                                <Grid Margin="16,10" MinHeight="36">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="110" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="Action" />
+                                    </Grid.ColumnDefinitions>
                                     <controls:StrokeIcon Classes="profile-icon" Data="{x:Static controls:Icons.User}" />
                                     <TextBlock Grid.Column="1" Classes="profile-key" Text="Nombre" />
 
                                     <TextBlock Grid.Column="2" Text="{Binding Name}" VerticalAlignment="Center"
                                                TextTrimming="CharacterEllipsis" IsVisible="{Binding !IsEditingName}" />
-                                    <TextBox x:Name="NameBox" Grid.Column="2" Text="{Binding EditableName}"
-                                             MaxLength="{Binding MaxNameLength}" IsVisible="{Binding IsEditingName}"
-                                             IsEnabled="{Binding !IsBusy}" VerticalAlignment="Center">
-                                        <TextBox.KeyBindings>
-                                            <KeyBinding Gesture="Enter" Command="{Binding SaveNameCommand}" />
-                                            <KeyBinding Gesture="Escape" Command="{Binding CancelEditNameCommand}" />
-                                        </TextBox.KeyBindings>
-                                    </TextBox>
-
-                                    <Button Grid.Column="3" Content="Editar" Margin="12,0,0,0" VerticalAlignment="Center"
+                                    <Button Grid.Column="3" Classes="profile-action" Content="Editar"
                                             Command="{Binding StartEditNameCommand}" IsVisible="{Binding !IsEditingName}" />
-                                    <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" Margin="12,0,0,0"
-                                                VerticalAlignment="Center" IsVisible="{Binding IsEditingName}">
-                                        <Button Content="Cancelar" Command="{Binding CancelEditNameCommand}" />
-                                        <Button Classes="accent" Content="Guardar" Command="{Binding SaveNameCommand}" />
-                                    </StackPanel>
+
+                                    <!-- Al editar: campo y botones ocupan las dos últimas columnas (no ensanchan la columna compartida) -->
+                                    <Grid Grid.Column="2" Grid.ColumnSpan="2" ColumnDefinitions="*,Auto"
+                                          IsVisible="{Binding IsEditingName}">
+                                        <TextBox x:Name="NameBox" Text="{Binding EditableName}"
+                                                 MaxLength="{Binding MaxNameLength}"
+                                                 IsEnabled="{Binding !IsBusy}" VerticalAlignment="Center">
+                                            <TextBox.KeyBindings>
+                                                <KeyBinding Gesture="Enter" Command="{Binding SaveNameCommand}" />
+                                                <KeyBinding Gesture="Escape" Command="{Binding CancelEditNameCommand}" />
+                                            </TextBox.KeyBindings>
+                                        </TextBox>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" Margin="12,0,0,0"
+                                                    VerticalAlignment="Center">
+                                            <Button Content="Cancelar" Command="{Binding CancelEditNameCommand}" />
+                                            <Button Classes="accent" Content="Guardar" Command="{Binding SaveNameCommand}" />
+                                        </StackPanel>
+                                    </Grid>
                                 </Grid>
 
                                 <Border Classes="profile-divider" />
 
                                 <!-- Correo: no se cambia desde aquí -->
-                                <Grid ColumnDefinitions="Auto,110,*,Auto" Margin="16,10" MinHeight="36">
+                                <Grid Margin="16,10" MinHeight="36">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="110" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="Action" />
+                                    </Grid.ColumnDefinitions>
                                     <controls:StrokeIcon Classes="profile-icon" Data="{x:Static controls:Icons.Mail}" />
                                     <TextBlock Grid.Column="1" Classes="profile-key" Text="Correo" />
                                     <TextBlock Grid.Column="2" Text="{Binding Email}" VerticalAlignment="Center"
@@ -169,17 +188,29 @@
                         <TextBlock Classes="profile-section" Text="SEGURIDAD" />
                         <Border Classes="panel" Padding="0">
                             <StackPanel>
-                                <Grid ColumnDefinitions="Auto,170,*,Auto" Margin="16,10" MinHeight="36">
+                                <Grid Margin="16,10" MinHeight="36">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="170" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="Action" />
+                                    </Grid.ColumnDefinitions>
                                     <controls:StrokeIcon Classes="profile-icon" Data="{x:Static controls:Icons.Lock}" />
                                     <TextBlock Grid.Column="1" Classes="profile-key" Text="Contraseña maestra" />
                                     <TextBlock Grid.Column="2" Classes="profile-value-muted" Text="Solo tú la conoces" />
-                                    <Button Grid.Column="3" Content="Cambiar" Margin="12,0,0,0" VerticalAlignment="Center"
-                                        Command="{Binding ChangeMasterPasswordCommand}" />
+                                    <Button Grid.Column="3" Classes="profile-action" Content="Cambiar"
+                                            Command="{Binding ChangeMasterPasswordCommand}" />
                                 </Grid>
 
                                 <Border Classes="profile-divider" />
 
-                                <Grid ColumnDefinitions="Auto,170,*,Auto" Margin="16,10" MinHeight="36">
+                                <Grid Margin="16,10" MinHeight="36">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="170" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="Action" />
+                                    </Grid.ColumnDefinitions>
                                     <controls:StrokeIcon Classes="profile-icon" Data="{x:Static controls:Icons.Fingerprint}" />
                                     <TextBlock Grid.Column="1" Classes="profile-key" Text="Este equipo" />
                                     <TextBlock Grid.Column="2" Text="{Binding DeviceName}" VerticalAlignment="Center"
@@ -191,24 +222,36 @@
 
                                 <Border Classes="profile-divider" />
 
-                                <Grid ColumnDefinitions="Auto,170,*,Auto" Margin="16,10" MinHeight="36">
+                                <Grid Margin="16,10" MinHeight="36">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="170" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="Action" />
+                                    </Grid.ColumnDefinitions>
                                     <controls:StrokeIcon Classes="profile-icon" Data="{x:Static controls:Icons.Devices}" />
                                     <TextBlock Grid.Column="1" Classes="profile-key" Text="Dispositivos" />
                                     <TextBlock Grid.Column="2" Text="{Binding DevicesText}" VerticalAlignment="Center"
                                                TextTrimming="CharacterEllipsis" />
-                                    <Button Grid.Column="3" Content="Ver" Margin="12,0,0,0" VerticalAlignment="Center"
+                                    <Button Grid.Column="3" Classes="profile-action" Content="Ver"
                                             Command="{Binding ShowDevicesCommand}" />
                                 </Grid>
 
                                 <Border Classes="profile-divider" />
 
-                                <Grid ColumnDefinitions="Auto,170,*,Auto" Margin="16,10" MinHeight="36">
+                                <Grid Margin="16,10" MinHeight="36">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="170" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="Action" />
+                                    </Grid.ColumnDefinitions>
                                     <controls:StrokeIcon Classes="profile-icon" Data="{x:Static controls:Icons.Key}" />
                                     <TextBlock Grid.Column="1" Classes="profile-key">
                                         <Run Text="Código de" /><LineBreak /><Run Text="recuperación" />
                                     </TextBlock>
                                     <TextBlock Grid.Column="2" Classes="profile-value-muted" Text="{Binding RecoveryText}" />
-                                    <Button Grid.Column="3" Content="Generar nuevo" Margin="12,0,0,0" VerticalAlignment="Center"
+                                    <Button Grid.Column="3" Classes="profile-action" Content="Generar nuevo"
                                             Command="{Binding RegenerateRecoveryCodeCommand}" />
                                 </Grid>
                             </StackPanel>
