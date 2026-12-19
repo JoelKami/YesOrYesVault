@@ -111,7 +111,7 @@
                 <Grid Margin="0,0,0,12">
                     <ScrollViewer x:Name="SidebarScroll" VerticalScrollBarVisibility="Hidden">
                         <StackPanel Spacing="2">
-                            <TextBlock Classes="title" FontSize="18" Margin="8,0,0,16">
+                            <TextBlock Classes="title" FontSize="18" Margin="0,0,0,16" HorizontalAlignment="Center">
                                 <Run Text="Yes or Yes " Foreground="#D65A8B" /><Run Text="Vault">
                                     <Run.Foreground>
                                         <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
