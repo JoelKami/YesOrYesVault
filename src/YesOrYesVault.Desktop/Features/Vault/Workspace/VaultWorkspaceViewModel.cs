@@ -7,6 +7,7 @@ using YesOrYesVault.Desktop.Features.Organizations.Join;
 using YesOrYesVault.Desktop.Features.Organizations.Members;
 using YesOrYesVault.Desktop.Features.Organizations.Settings;
 using YesOrYesVault.Desktop.Features.Organizations.Welcome;
+using YesOrYesVault.Desktop.Features.Profile;
 using YesOrYesVault.Desktop.Features.Vault.CreateShared;
 using YesOrYesVault.Desktop.Features.Vault.Items;
 using YesOrYesVault.Desktop.Features.Vault.Members;
@@ -30,6 +31,7 @@ public partial class VaultWorkspaceViewModel : ViewModelBase, ISessionPage
     private readonly AccountService _account;
     private readonly VaultService _vaults;
     private readonly OrganizationService _organizations;
+    private readonly ProfileService _profiles;
     private readonly ClipboardService _clipboard;
     private readonly DialogService _dialogs;
     private readonly LocalPreferencesStore _preferences;
@@ -39,13 +41,14 @@ public partial class VaultWorkspaceViewModel : ViewModelBase, ISessionPage
     private bool _suppressOrgSelection;
 
     public VaultWorkspaceViewModel(
-        AccountService account, VaultService vaults, OrganizationService organizations,
+        AccountService account, VaultService vaults, OrganizationService organizations, ProfileService profiles,
         ClipboardService clipboard, DialogService dialogs, LocalPreferencesStore preferences,
         INavigator nav, VaultSession session)
     {
         _account = account;
         _vaults = vaults;
         _organizations = organizations;
+        _profiles = profiles;
         _clipboard = clipboard;
         _dialogs = dialogs;
         _preferences = preferences;
@@ -83,10 +86,11 @@ public partial class VaultWorkspaceViewModel : ViewModelBase, ISessionPage
     {
         if (_suppressOrgSelection || value is null) return;
 
+        // Al cambiar de organización se abre su "General" (o la primera bóveda); sin ninguna, la personal
         _ = RunAsync(async () =>
         {
             await LoadOrganizationContextAsync(value);
-            await OpenPersonalCoreAsync();
+            await OpenDefaultSharedOrPersonalAsync();
         }, busyMessage: $"Cambiando a {value.Name}…");
     }
 
@@ -145,7 +149,7 @@ public partial class VaultWorkspaceViewModel : ViewModelBase, ISessionPage
                 SelectVault(summary);
                 await OpenSharedCoreAsync(summary);
             }),
-            onCancel: () => _ = RunAsync(OpenPersonalCoreAsync));
+            onCancel: () => _ = RunAsync(OpenDefaultSharedOrPersonalAsync, busyMessage: "Abriendo la bóveda…"));
     }
 
     [RelayCommand]
@@ -179,16 +183,19 @@ public partial class VaultWorkspaceViewModel : ViewModelBase, ISessionPage
 
         ClosePage();
         SelectVault(null);
-        CurrentPage = new OrganizationSettingsViewModel(
+        var page = new OrganizationSettingsViewModel(
             _organizations, _session, org,
             onRenamed: renamed => ReplaceOrganization(renamed),
             onDeleted: name => _ = RunAsync(async () =>
             {
                 await LoadOrganizationsAsync(null);
                 if (Organizations.Count == 0) ShowWelcome();
-                else await OpenPersonalCoreAsync();
+                else await OpenDefaultSharedOrPersonalAsync();
                 InfoMessage = $"La organización “{name}” fue eliminada.";
-            }, busyMessage: "Actualizando…"));
+            }, busyMessage: "Actualizando…"),
+            vaultCount: SharedVaults.Count);
+        CurrentPage = page;
+        _ = page.LoadAsync();
     }
 
     [RelayCommand]
@@ -201,7 +208,7 @@ public partial class VaultWorkspaceViewModel : ViewModelBase, ISessionPage
             onCreated: created => _ = RunAsync(async () =>
             {
                 await LoadOrganizationsAsync(created.Id);
-                await OpenFirstSharedOrPersonalAsync();
+                await OpenDefaultSharedOrPersonalAsync();
                 InfoMessage = $"Organización “{created.Name}” creada. Las invitaciones se generan desde Administración.";
             }, busyMessage: "Abriendo la organización…"),
             onCancel: BackFromOrganizationForm);
@@ -217,10 +224,23 @@ public partial class VaultWorkspaceViewModel : ViewModelBase, ISessionPage
             onJoined: joined => _ = RunAsync(async () =>
             {
                 await LoadOrganizationsAsync(joined.Id);
-                await OpenFirstSharedOrPersonalAsync();
+                await OpenDefaultSharedOrPersonalAsync();
                 InfoMessage = $"Ya es parte de “{joined.Name}”.";
             }, busyMessage: "Abriendo la organización…"),
             onCancel: BackFromOrganizationForm);
+    }
+
+    /// <summary>Perfil del usuario: se abre al hacer clic en el nombre de la barra lateral.</summary>
+    [RelayCommand]
+    private void ShowProfile()
+    {
+        ClosePage();
+        SelectVault(null);
+        var page = new ProfileViewModel(
+            _profiles, _account, _dialogs, _session, Organizations.ToList(),
+            onNameChanged: () => OnPropertyChanged(nameof(Greeting)));
+        CurrentPage = page;
+        _ = page.LoadAsync();
     }
 
     [RelayCommand]
@@ -252,10 +272,14 @@ public partial class VaultWorkspaceViewModel : ViewModelBase, ISessionPage
             onSkip: () => _ = RunAsync(OpenPersonalCoreAsync));
     }
 
+    /// <summary>
+    /// Al cancelar crear/unirse se regresa a la organización que estaba seleccionada (su "General"
+    /// o la primera bóveda), para no perder el contexto. Sin organizaciones se vuelve a la bienvenida.
+    /// </summary>
     private void BackFromOrganizationForm()
     {
         if (Organizations.Count == 0) ShowWelcome();
-        else _ = RunAsync(OpenPersonalCoreAsync);
+        else _ = RunAsync(OpenDefaultSharedOrPersonalAsync, busyMessage: "Abriendo la bóveda…");
     }
 
     private async Task OpenPersonalCoreAsync()
@@ -275,22 +299,26 @@ public partial class VaultWorkspaceViewModel : ViewModelBase, ISessionPage
         ClosePage();
         var vault = await _vaults.OpenSharedVaultAsync(_session, org.Id, summary.Id);
         Action? manageMembers = org.IsAdmin ? () => ShowVaultMembers(org, summary, vault.Name) : null;
-        var page = new VaultItemsViewModel(vault, _clipboard, _dialogs, manageMembers);
+        var page = new VaultItemsViewModel(vault, _clipboard, _dialogs, manageMembers, org.Name);
         CurrentPage = page;
         await page.LoadAsync();
     }
 
-    private async Task OpenFirstSharedOrPersonalAsync()
+    /// <summary>
+    /// Abre la bóveda "General" de la organización seleccionada; si no existe (p. ej. fue renombrada
+    /// o no se tiene acceso), la primera compartida; si no hay ninguna, la personal.
+    /// </summary>
+    private async Task OpenDefaultSharedOrPersonalAsync()
     {
-        var first = SharedVaults.FirstOrDefault();
-        if (first is null)
+        var target = SharedVaults.FirstOrDefault(v => v.Name == "General") ?? SharedVaults.FirstOrDefault();
+        if (target is null)
         {
             await OpenPersonalCoreAsync();
             return;
         }
 
-        SelectVault(first);
-        await OpenSharedCoreAsync(first);
+        SelectVault(target);
+        await OpenSharedCoreAsync(target);
     }
 
     private void ShowVaultMembers(OrgSummary org, SharedVaultSummary vault, string vaultName)
@@ -311,13 +339,13 @@ public partial class VaultWorkspaceViewModel : ViewModelBase, ISessionPage
                 }
                 else
                 {
-                    await OpenPersonalCoreAsync();
+                    await OpenDefaultSharedOrPersonalAsync();
                 }
             }, busyMessage: "Abriendo la bóveda…"),
             onDeleted: name => _ = RunAsync(async () =>
             {
                 await RefreshSharedVaultsCoreAsync();
-                await OpenPersonalCoreAsync();
+                await OpenDefaultSharedOrPersonalAsync();
                 InfoMessage = $"La bóveda “{name}” fue eliminada.";
             }, busyMessage: "Actualizando…"));
         CurrentPage = page;

@@ -1,0 +1,72 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:YesOrYesVault.Desktop.Shared.Controls"
+             x:Class="YesOrYesVault.Desktop.Shared.Controls.ToastHost">
+
+    <!--
+        Pila de avisos: el más reciente arriba. Los de información se desvanecen solos a los pocos
+        segundos, los de error tardan más; los de una operación en curso se quedan hasta que termina.
+        Fondos opacos (a diferencia de Border.banner) porque pueden quedar encima del contenido.
+    -->
+    <UserControl.Styles>
+        <Style Selector="Border.toast">
+            <Setter Property="Background" Value="#1A2729" />
+            <Setter Property="BorderBrush" Value="#3B6E6A" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="14,10,8,10" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.35" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.toast.error">
+            <Setter Property="Background" Value="#2A1A20" />
+            <Setter Property="BorderBrush" Value="#7A3A45" />
+        </Style>
+        <Style Selector="Border.toast TextBlock.message">
+            <Setter Property="Foreground" Value="#CDEDEA" />
+        </Style>
+        <Style Selector="Border.toast.error TextBlock.message">
+            <Setter Property="Foreground" Value="#F6CED0" />
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel Spacing="8">
+        <!-- Operación en curso sin mensaje: solo la barra (como hacía StatusPanel) -->
+        <ProgressBar x:Name="LooseProgress" IsIndeterminate="True" Height="3" MinHeight="3" IsVisible="False" />
+
+        <ItemsControl x:Name="Items">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Spacing="8" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="controls:ToastItem">
+                    <Border Classes="toast" Classes.error="{Binding IsError}" Opacity="{Binding Opacity}">
+                        <StackPanel Spacing="8">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <Panel Margin="0,1,10,0" VerticalAlignment="Top">
+                                    <controls:StrokeIcon Data="{x:Static controls:Icons.CheckCircle}" Width="18" Height="18"
+                                                         TextElement.Foreground="#4FB3AC" IsVisible="{Binding ShowCheck}" />
+                                    <controls:StrokeIcon Data="{x:Static controls:Icons.AlertCircle}" Width="18" Height="18"
+                                                         TextElement.Foreground="#F0898D" IsVisible="{Binding IsError}" />
+                                </Panel>
+                                <TextBlock Grid.Column="1" Classes="message" Text="{Binding Text}" TextWrapping="Wrap"
+                                           FontSize="13" LineHeight="19" VerticalAlignment="Center" />
+                                <Button Grid.Column="2" Classes="field-icon" Width="26" Height="26" Margin="8,-2,0,-2"
+                                        VerticalAlignment="Top" ToolTip.Tip="Cerrar aviso"
+                                        IsVisible="{Binding CanDismiss}" Command="{Binding DismissCommand}">
+                                    <controls:StrokeIcon Data="{x:Static controls:Icons.Close}" Width="12" Height="12" />
+                                </Button>
+                            </Grid>
+                            <ProgressBar IsIndeterminate="True" Height="3" MinHeight="3" IsVisible="{Binding IsBusy}" />
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>

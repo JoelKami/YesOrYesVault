@@ -40,7 +40,8 @@ public sealed class VaultSession : IDisposable
 
     public string Uid { get; }
     public string Email { get; }
-    public string NombreCompleto { get; }
+    /// <summary>Se actualiza al cambiar el nombre desde el perfil (ver ProfileService).</summary>
+    public string NombreCompleto { get; internal set; }
 
     internal UserKeyPair Keys { get; }
 

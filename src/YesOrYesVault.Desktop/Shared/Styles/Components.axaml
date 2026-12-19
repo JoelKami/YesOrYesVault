@@ -202,4 +202,14 @@
         <Setter Property="Opacity" Value="1" />
         <Setter Property="RenderTransform" Value="scale(1) rotate(-8deg)" />
     </Style>
+
+    <!-- ─── Hoja de contenido ───────────────────────────────────────────────
+         El lado derecho "flota" sobre el fondo oscuro de la barra de título y la lateral,
+         con la esquina superior izquierda redondeada (en lugar de una línea divisoria). -->
+    <Style Selector="Border.content-sheet">
+        <Setter Property="Background" Value="{StaticResource WindowBackgroundBrush}" />
+        <Setter Property="CornerRadius" Value="14,0,0,0" />
+        <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+
 </Styles>

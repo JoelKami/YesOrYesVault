@@ -1,7 +1,9 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using YesOrYesVault.Core.Vault;
+using YesOrYesVault.Desktop.Features.Vault.Items.Categories;
 using YesOrYesVault.Desktop.Features.Vault.Items.Editor;
 using YesOrYesVault.Desktop.Shared;
 using YesOrYesVault.Desktop.Shared.Services;
@@ -26,19 +28,24 @@ public partial class VaultItemsViewModel : ViewModelBase, IDisposable
 
     /// <param name="onManageMembers">Solo para bóvedas compartidas abiertas por un admin; null oculta el botón.</param>
     public VaultItemsViewModel(
-        OpenedVault vault, ClipboardService clipboard, DialogService dialogs, Action? onManageMembers = null)
+        OpenedVault vault, ClipboardService clipboard, DialogService dialogs, Action? onManageMembers = null, string? organizationName = null)
     {
         _vault = vault;
         _clipboard = clipboard;
         _dialogs = dialogs;
         _onManageMembers = onManageMembers;
+        OrganizationName = organizationName;
         SearchText = "";
-        NewCategoryName = "";
+        CategorySearch = "";
     }
 
     public string VaultName => _vault.Name;
 
     public string VaultKind => _vault.IsShared ? "Bóveda compartida" : "Bóveda personal";
+
+    /// <summary>Se muestra encima del nombre de la bóveda, solo en las compartidas.</summary>
+    public string? OrganizationName { get; }
+    public bool HasOrganization => !string.IsNullOrEmpty(OrganizationName);
 
     public bool CanManageMembers => _onManageMembers is not null;
 
@@ -54,17 +61,16 @@ public partial class VaultItemsViewModel : ViewModelBase, IDisposable
             : "No hay credenciales que coincidan.";
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(DeleteCategoryCommand))]
     public partial CategoryFilter? SelectedFilter { get; set; }
 
     [ObservableProperty]
     public partial string SearchText { get; set; }
 
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(AddCategoryCommand))]
-    public partial string NewCategoryName { get; set; }
-
-    partial void OnSelectedFilterChanged(CategoryFilter? value) => ApplyFilter();
+    partial void OnSelectedFilterChanged(CategoryFilter? value)
+    {
+        foreach (var chip in Chips) chip.IsSelected = chip.Filter.Key == value?.Key;
+        ApplyFilter();
+    }
 
     partial void OnSearchTextChanged(string value) => ApplyFilter();
 
@@ -141,12 +147,12 @@ public partial class VaultItemsViewModel : ViewModelBase, IDisposable
             onCategoryCreated: category =>
             {
                 _categories.Add(category);
-                RebuildFilters(); // el chip nuevo aparece también en la tabla
-            }
-        );
+                RebuildFilters(); // el chip nuevo aparece también en la barra
+            },
+            onUpdated: OnCredentialSaved); // actualiza la fila sin cerrar el diálogo (p. ej. al borrar el historial)
 
         return _dialogs.ShowAsync(editor, existing is null ? "Nueva credencial" : existing.Data.Title,
-        width: existing is null ? 600 : 880, edgeToEdge: true);
+            width: existing is null ? 600 : 880, edgeToEdge: true);
     }
 
     private Task OpenRowAsync(CredentialRow row) => ShowEditorAsync(row.Credential);
@@ -180,43 +186,151 @@ public partial class VaultItemsViewModel : ViewModelBase, IDisposable
         RebuildFilters();
     }
 
-    // ─── Categorías ──────────────────────────────────────────────────────────
+    // ─── Barra de categorías: chips ──────────────────────────────────────────
 
-    private bool CanAddCategory() =>
-        !string.IsNullOrWhiteSpace(NewCategoryName)
-        && !_categories.Any(c => string.Equals(c.Name, NewCategoryName.Trim(), StringComparison.CurrentCultureIgnoreCase));
+    /// <summary>
+    /// Chips de la barra, en orden estable: "Todas", luego las categorías con más credenciales
+    /// (empates por nombre) y al final "Sin categoría" (solo si tiene credenciales o está elegida).
+    /// Un orden estable evita que los chips cambien de lugar mientras se recorren con las flechas.
+    /// </summary>
+    public ObservableCollection<CategoryChip> Chips { get; } = [];
 
-    [RelayCommand(CanExecute = nameof(CanAddCategory))]
-    private Task AddCategoryAsync() => RunAsync(async () =>
+    private IEnumerable<CategoryFilter> OrderedFilters() =>
+        Filters.Where(f => f.Kind == CategoryFilterKind.All)
+            .Concat(Filters.Where(f => f.Kind == CategoryFilterKind.Category)
+                .OrderByDescending(f => f.Count)
+                .ThenBy(f => f.Label, StringComparer.CurrentCultureIgnoreCase))
+            .Concat(Filters.Where(f => f.Kind == CategoryFilterKind.Uncategorized
+                                       && (f.Count > 0 || f.Key == SelectedFilter?.Key)));
+
+    private void RebuildChips()
     {
-        var category = await _vault.CreateCategoryAsync(NewCategoryName);
+        Chips.Clear();
+        foreach (var filter in OrderedFilters())
+            Chips.Add(new CategoryChip(filter, filter.Key == SelectedFilter?.Key, Select));
+    }
+
+    private void Select(CategoryFilter filter) => SelectedFilter = Filters.FirstOrDefault(f => f.Key == filter.Key);
+
+    // ─── Barra de categorías: selector con búsqueda ──────────────────────────
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanCreateFromSearch), nameof(CreateFromSearchText))]
+    public partial string CategorySearch { get; set; }
+
+    public ObservableCollection<CategoryFilter> PickerResults { get; } = [];
+
+    [ObservableProperty]
+    public partial CategoryFilter? PickerHighlight { get; set; }
+
+    partial void OnCategorySearchChanged(string value) => UpdatePickerResults();
+
+    /// <summary>Se puede crear si se escribió algo y no hay una categoría con ese nombre exacto.</summary>
+    public bool CanCreateFromSearch =>
+        !string.IsNullOrWhiteSpace(CategorySearch)
+        && !_categories.Any(c => string.Equals(c.Name, CategorySearch.Trim(), StringComparison.CurrentCultureIgnoreCase));
+
+    public string CreateFromSearchText => $"+ Crear “{CategorySearch.Trim()}”";
+
+    /// <summary>Al abrir el selector: búsqueda vacía y la categoría actual resaltada.</summary>
+    public void ResetPicker()
+    {
+        CategorySearch = "";
+        UpdatePickerResults();
+        PickerHighlight = PickerResults.FirstOrDefault(f => f.Key == SelectedFilter?.Key) ?? PickerResults.FirstOrDefault();
+    }
+
+    private void UpdatePickerResults()
+    {
+        string search = CategorySearch.Trim();
+        var compare = CultureInfo.CurrentCulture.CompareInfo;
+
+        PickerResults.Clear();
+        foreach (var filter in OrderedFilters())
+        {
+            // Sin distinguir mayúsculas ni acentos: "categoria" encuentra "Sin categoría"
+            if (search.Length == 0
+                || compare.IndexOf(filter.Label, search, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0)
+                PickerResults.Add(filter);
+        }
+
+        PickerHighlight = PickerResults.FirstOrDefault();
+    }
+
+    /// <summary>Flechas ↑ ↓ dentro del selector.</summary>
+    public void MovePickerHighlight(int delta)
+    {
+        if (PickerResults.Count == 0) return;
+        int index = PickerHighlight is null ? -1 : PickerResults.IndexOf(PickerHighlight);
+        index = Math.Clamp(index + delta, 0, PickerResults.Count - 1);
+        PickerHighlight = PickerResults[index];
+    }
+
+    /// <summary>
+    /// Enter o clic: elige la resaltada; si no hay resultados y se puede, crea la categoría.
+    /// Devuelve true si el selector debe cerrarse.
+    /// </summary>
+    public bool PickHighlighted()
+    {
+        if (PickerHighlight is not null)
+        {
+            Select(PickerHighlight);
+            return true;
+        }
+
+        if (CanCreateFromSearch)
+        {
+            CreateFromSearchCommand.Execute(null);
+            return true;
+        }
+
+        return false;
+    }
+
+    [RelayCommand]
+    private Task CreateFromSearchAsync() => RunAsync(async () =>
+    {
+        if (!CanCreateFromSearch) return;
+        var category = await _vault.CreateCategoryAsync(CategorySearch.Trim());
         _categories.Add(category);
-        NewCategoryName = "";
         RebuildFilters();
         SelectedFilter = Filters.FirstOrDefault(f => f.CategoryId == category.Id);
-    });
+        InfoMessage = $"Categoría “{category.Name}” creada.";
+    }, busyMessage: "Creando la categoría…");
 
-    private bool CanDeleteCategory() => SelectedFilter?.Kind == CategoryFilterKind.Category;
+    // ─── Administrar categorías (diálogo) ────────────────────────────────────
 
-    [RelayCommand(CanExecute = nameof(CanDeleteCategory))]
-    private Task DeleteCategoryAsync() => RunAsync(async () =>
+    [RelayCommand]
+    private Task ManageCategoriesAsync()
     {
-        string categoryId = SelectedFilter!.CategoryId!;
-        string name = SelectedFilter.Label;
-        var affected = _credentials.Where(c => c.CategoryId == categoryId).Select(c => c.Id).ToList();
+        var manager = new ManageCategoriesViewModel(
+            _vault,
+            _categories,
+            countFor: id => _credentials.Count(c => c.CategoryId == id),
+            credentialIdsFor: id => _credentials.Where(c => c.CategoryId == id).Select(c => c.Id).ToList(),
+            onCreated: category =>
+            {
+                _categories.Add(category);
+                RebuildFilters();
+            },
+            onRenamed: category =>
+            {
+                int index = _categories.FindIndex(c => c.Id == category.Id);
+                if (index >= 0) _categories[index] = category;
+                RebuildFilters();
+            },
+            onDeleted: categoryId =>
+            {
+                _categories.RemoveAll(c => c.Id == categoryId);
+                _credentials = _credentials
+                    .Select(c => c.CategoryId == categoryId ? c with { CategoryId = null } : c)
+                    .ToList();
+                RebuildFilters();
+            },
+            onClosed: _dialogs.CloseCurrent);
 
-        await _vault.DeleteCategoryAsync(categoryId, affected);
-
-        _categories.RemoveAll(c => c.Id == categoryId);
-        _credentials = _credentials
-            .Select(c => c.CategoryId == categoryId ? c with { CategoryId = null } : c)
-            .ToList();
-
-        RebuildFilters();
-        InfoMessage = affected.Count > 0
-            ? $"Categoría “{name}” eliminada. Sus {affected.Count} credencial(es) pasaron a “Sin categoría”."
-            : $"Categoría “{name}” eliminada.";
-    });
+        return _dialogs.ShowAsync(manager, "Categorías", width: 480);
+    }
 
     // ─── Filtrado ────────────────────────────────────────────────────────────
 
@@ -238,6 +352,7 @@ public partial class VaultItemsViewModel : ViewModelBase, IDisposable
             Filters.Add(CategoryFilter.For(category, countByCategory.GetValueOrDefault(category.Id)));
 
         SelectedFilter = Filters.FirstOrDefault(f => f.Key == selectedKey) ?? Filters[0];
+        RebuildChips();
         ApplyFilter();
     }
 
@@ -295,4 +410,29 @@ public partial class VaultItemsViewModel : ViewModelBase, IDisposable
     }
 
     public void Dispose() => _vault.Dispose();
+}
+
+/// <summary>Chip de la barra de categorías (se marca en rosa cuando es la categoría elegida).</summary>
+public partial class CategoryChip : ObservableObject
+{
+    private readonly Action<CategoryFilter> _select;
+
+    public CategoryChip(CategoryFilter filter, bool isSelected, Action<CategoryFilter> select)
+    {
+        Filter = filter;
+        IsSelected = isSelected;
+        _select = select;
+    }
+
+    public CategoryFilter Filter { get; }
+
+    public string Label => Filter.Label;
+
+    public int Count => Filter.Count;
+
+    [ObservableProperty]
+    public partial bool IsSelected { get; set; }
+
+    [RelayCommand]
+    private void Select() => _select(Filter);
 }

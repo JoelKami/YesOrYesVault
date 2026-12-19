@@ -5,52 +5,125 @@
              x:Class="YesOrYesVault.Desktop.Features.Organizations.Settings.OrganizationSettingsView"
              x:DataType="vm:OrganizationSettingsViewModel">
 
+    <UserControl.Styles>
+        <!-- Título de cada sección (mismo estilo que el perfil) -->
+        <Style Selector="TextBlock.settings-section">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="LetterSpacing" Value="0.8" />
+            <Setter Property="Foreground" Value="#8E86A0" />
+            <Setter Property="Margin" Value="2,0,0,0" />
+        </Style>
+        <!-- Recuadro del resumen: etiqueta pequeña y número grande -->
+        <Style Selector="Border.summary-tile">
+            <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="16,12" />
+            <Setter Property="Margin" Value="0,0,10,10" />
+        </Style>
+        <Style Selector="Border.summary-tile TextBlock.value">
+            <Setter Property="FontSize" Value="24" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="#F5F2FA" />
+        </Style>
+    </UserControl.Styles>
+
     <Grid RowDefinitions="*,Auto" Margin="24,20,24,24">
 
-        <ScrollViewer>
-            <StackPanel Spacing="16" MaxWidth="900" HorizontalAlignment="Left">
+        <Grid>
+        <ScrollViewer x:Name="ContentScroll" VerticalScrollBarVisibility="Hidden">
+            <StackPanel Spacing="16" Margin="0,0,0,12">
 
                 <TextBlock Classes="title">
                     <Run Text="Ajustes de " />
                     <Run Text="{Binding OrgName}" />
                 </TextBlock>
 
-                <!-- Nombre -->
-                <Border Classes="panel">
-                    <StackPanel Spacing="8">
-                        <TextBlock Classes="label" Text="Nombre de la organización" />
-                        <Grid ColumnDefinitions="*,Auto">
-                            <TextBox Text="{Binding EditableName}" MaxLength="80" IsEnabled="{Binding !IsBusy}" />
-                            <Button Grid.Column="1" Classes="accent" Content="Guardar" Margin="8,0,0,0"
-                                    Command="{Binding SaveNameCommand}" />
-                        </Grid>
-                        <TextBlock Classes="hint" Text="El nombre de la organización lo ven sus miembros y quien recibe una invitación." />
-                    </StackPanel>
-                </Border>
+                <!--
+                    Dos columnas: configuración y zona de peligro | resumen.
+                    En ventanas angostas, el resumen pasa abajo (TwoColumnLayout en el code-behind).
+                -->
+                <Grid ColumnDefinitions="*,20,*" RowDefinitions="Auto,Auto">
 
-                <!-- Zona de peligro: solo quien creó la organización -->
-                <Border IsVisible="{Binding CanDelete}" Background="{StaticResource CardBackgroundBrush}"
-                        BorderBrush="{StaticResource DangerBrush}" BorderThickness="1" CornerRadius="10" Padding="16">
-                    <StackPanel Spacing="8">
-                        <TextBlock FontWeight="SemiBold" Foreground="{StaticResource DangerBrush}" Text="Eliminar organización" />
-                        <TextBlock Classes="subtitle"
-                                   Text="Se borran todas sus bóvedas compartidas (con sus credenciales), sus invitaciones y la membresía de todos sus miembros. No se puede deshacer. Las bóvedas personales de cada quien no se tocan." />
-                        <TextBlock Classes="label">
-                            <Run Text="Para confirmar, se escribe el nombre de la organización: " />
-                            <Run Text="{Binding OrgName}" FontWeight="SemiBold" />
-                        </TextBlock>
-                        <Grid ColumnDefinitions="*,Auto">
-                            <TextBox Text="{Binding DeleteConfirmation}" IsEnabled="{Binding !IsBusy}" />
-                            <Button Grid.Column="1" Classes="danger" Content="Eliminar definitivamente" Margin="8,0,0,0"
-                                    Command="{Binding DeleteCommand}" />
-                        </Grid>
-                    </StackPanel>
-                </Border>
+                    <!-- ─── Izquierda ───────────────────────────────────────── -->
+                    <StackPanel x:Name="LeftColumn" Spacing="10">
+                        <TextBlock Classes="settings-section" Text="CONFIGURACIÓN" />
+                        <Border Classes="panel">
+                            <StackPanel Spacing="8">
+                                <TextBlock Classes="label" Text="Nombre de la organización" />
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBox Text="{Binding EditableName}" MaxLength="80" IsEnabled="{Binding !IsBusy}" />
+                                    <Button Grid.Column="1" Classes="accent" Content="Guardar" Margin="8,0,0,0"
+                                            Command="{Binding SaveNameCommand}" />
+                                </Grid>
+                                <TextBlock Classes="hint" TextWrapping="Wrap"
+                                           Text="El nombre de la organización lo ven sus miembros y quien recibe una invitación." />
+                            </StackPanel>
+                        </Border>
 
-                <TextBlock Classes="hint" IsVisible="{Binding !CanDelete}"
-                           Text="Solo quien creó la organización puede eliminarla." />
+                        <!-- Zona de peligro: solo quien creó la organización -->
+                        <TextBlock Classes="settings-section" Text="ZONA DE PELIGRO" Margin="2,10,0,0" />
+                        <Border IsVisible="{Binding CanDelete}" Background="{StaticResource CardBackgroundBrush}"
+                                BorderBrush="{StaticResource DangerBrush}" BorderThickness="1" CornerRadius="10" Padding="16">
+                            <StackPanel Spacing="8">
+                                <TextBlock FontWeight="SemiBold" Foreground="{StaticResource DangerBrush}" Text="Eliminar organización" />
+                                <TextBlock Classes="subtitle" TextWrapping="Wrap"
+                                           Text="Se borran todas sus bóvedas compartidas (con sus credenciales), sus invitaciones y la membresía de todos sus miembros. No se puede deshacer. Las bóvedas personales de cada quien no se tocan." />
+                                <TextBlock Classes="label" TextWrapping="Wrap">
+                                    <Run Text="Para confirmar, se escribe el nombre de la organización: " />
+                                    <Run Text="{Binding OrgName}" FontWeight="SemiBold" />
+                                </TextBlock>
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBox Text="{Binding DeleteConfirmation}" IsEnabled="{Binding !IsBusy}" />
+                                    <Button Grid.Column="1" Classes="danger" Content="Eliminar definitivamente" Margin="8,0,0,0"
+                                            Command="{Binding DeleteCommand}" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Classes="hint" IsVisible="{Binding !CanDelete}" Margin="2,0,0,0"
+                                   Text="Solo quien creó la organización puede eliminarla." />
+                    </StackPanel>
+
+                    <!-- ─── Derecha: resumen ────────────────────────────────── -->
+                    <StackPanel x:Name="RightColumn" Grid.Column="2" Spacing="10">
+                        <TextBlock Classes="settings-section" Text="RESUMEN" />
+                        <!-- El margen negativo compensa el margen derecho/inferior de los recuadros -->
+                        <UniformGrid Columns="2" Margin="0,0,-10,-10">
+                            <Border Classes="summary-tile">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Classes="hint" Text="Miembros" />
+                                    <TextBlock Classes="value" Text="{Binding MemberCount}" />
+                                </StackPanel>
+                            </Border>
+                            <Border Classes="summary-tile">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Classes="hint" Text="Administradores" />
+                                    <TextBlock Classes="value" Text="{Binding AdminCount}" />
+                                </StackPanel>
+                            </Border>
+                            <Border Classes="summary-tile">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Classes="hint" Text="Bóvedas" />
+                                    <TextBlock Classes="value" Text="{Binding VaultCount}" />
+                                    <TextBlock Classes="hint" Text="a las que tienes acceso" />
+                                </StackPanel>
+                            </Border>
+                            <Border Classes="summary-tile">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Classes="hint" Text="Invitaciones vigentes" />
+                                    <TextBlock Classes="value" Text="{Binding InvitationCount}" />
+                                </StackPanel>
+                            </Border>
+                        </UniformGrid>
+                    </StackPanel>
+                </Grid>
             </StackPanel>
         </ScrollViewer>
+
+        <controls:ScrollHints Target="{Binding #ContentScroll}" ScrollStep="160" />
+        </Grid>
 
         <controls:StatusPanel Grid.Row="1" Margin="0,12,0,0" />
     </Grid>

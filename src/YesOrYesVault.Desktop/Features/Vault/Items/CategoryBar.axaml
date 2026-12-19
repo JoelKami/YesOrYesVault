@@ -1,0 +1,230 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:YesOrYesVault.Desktop.Features.Vault.Items"
+             xmlns:controls="using:YesOrYesVault.Desktop.Shared.Controls"
+             x:Class="YesOrYesVault.Desktop.Features.Vault.Items.CategoryBar"
+             x:DataType="vm:VaultItemsViewModel">
+
+    <!--
+        Barra de categorías: selector con búsqueda · ‹ fila de chips con desplazamiento › · administrar.
+        Toma el DataContext de la bóveda (VaultItemsViewModel).
+    -->
+    <UserControl.Styles>
+        <!-- Botón del selector -->
+        <Style Selector="Button.cat-picker">
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Padding" Value="12,0" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="#D65A8B" />
+            <Setter Property="Background" Value="#262033" />
+            <Setter Property="Foreground" Value="#F5F2FA" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.cat-picker:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#2E2840" />
+            <Setter Property="BorderBrush" Value="#E06A99" />
+        </Style>
+
+        <!-- Chips -->
+        <Style Selector="Button.cat-chip">
+            <Setter Property="Height" Value="30" />
+            <Setter Property="Padding" Value="12,0" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+            <Setter Property="CornerRadius" Value="15" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="#2E2840" />
+            <Setter Property="Background" Value="#1E1A28" />
+            <Setter Property="Foreground" Value="#C9C2D8" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.cat-chip:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#262033" />
+            <Setter Property="BorderBrush" Value="#4A4160" />
+            <Setter Property="Foreground" Value="#F5F2FA" />
+        </Style>
+        <Style Selector="Button.cat-chip.selected">
+            <Setter Property="BorderBrush" Value="#D65A8B" />
+            <Setter Property="Background" Value="#3A2233" />
+            <Setter Property="Foreground" Value="#F7D3E2" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="Button.cat-chip.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#4A2A40" />
+            <Setter Property="BorderBrush" Value="#D65A8B" />
+            <Setter Property="Foreground" Value="#FFFFFF" />
+        </Style>
+
+        <!-- Flechas redondas -->
+        <Style Selector="Button.cat-arrow">
+            <Setter Property="Width" Value="28" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Background" Value="#262033" />
+            <Setter Property="Foreground" Value="#EDE9F5" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.cat-arrow:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#3A2233" />
+            <Setter Property="Foreground" Value="#D65A8B" />
+        </Style>
+        <Style Selector="Button.cat-arrow:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#1E1A28" />
+            <Setter Property="Foreground" Value="#4A4160" />
+        </Style>
+
+        <!-- Botón de administrar (cuadrito con ícono) -->
+        <Style Selector="Button.cat-manage">
+            <Setter Property="Width" Value="32" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="#2E2840" />
+            <Setter Property="Background" Value="#1E1A28" />
+            <Setter Property="Foreground" Value="#A39BB5" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.cat-manage:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#262033" />
+            <Setter Property="BorderBrush" Value="#4A4160" />
+            <Setter Property="Foreground" Value="#F5F2FA" />
+        </Style>
+
+        <!-- El Flyout trae su propio marco: se quita para usar el de la paleta -->
+        <Style Selector="FlyoutPresenter.cat-picker-flyout">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="12" />
+        </Style>
+
+        <!-- Resultados del selector -->
+        <Style Selector="ListBox.picker-results ListBoxItem">
+            <Setter Property="Padding" Value="10,6" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Margin" Value="0,1" />
+        </Style>
+        <Style Selector="ListBox.picker-results ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#3A2233" />
+        </Style>
+        <Style Selector="ListBox.picker-results ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#262033" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto">
+
+        <!-- Selector con búsqueda -->
+        <Button x:Name="PickerButton" Classes="cat-picker" ToolTip.Tip="Elegir categoría (se puede escribir para buscar)">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="Categoría:" Foreground="#8E86A0" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding SelectedFilter.Label, FallbackValue=Todas}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding SelectedFilter.Count}" Foreground="#8E86A0" VerticalAlignment="Center" />
+                <controls:StrokeIcon Data="M6,9 L12,15 L18,9" Width="12" Height="12" TextElement.Foreground="#D65A8B" />
+            </StackPanel>
+            <Button.Flyout>
+                <Flyout Placement="BottomEdgeAlignedLeft" FlyoutPresenterClasses="cat-picker-flyout">
+                    <Border Width="320" Padding="10" CornerRadius="12" Background="#1E1A28"
+                            BorderBrush="#3D3552" BorderThickness="1">
+                        <StackPanel Spacing="6">
+                            <TextBox Classes="field" PlaceholderText="Buscar categoría…" MinHeight="36"
+                                     Text="{Binding CategorySearch}"
+                                     KeyDown="OnSearchKeyDown" AttachedToVisualTree="OnSearchAttached">
+                                <TextBox.InnerLeftContent>
+                                    <controls:StrokeIcon Data="M11,4 A7,7 0 1 1 11,18 A7,7 0 1 1 11,4 Z M20,20 L16.5,16.5"
+                                                         Width="13" Height="13" Margin="10,0,0,0" TextElement.Foreground="#8E86A0" />
+                                </TextBox.InnerLeftContent>
+                            </TextBox>
+
+                            <ListBox Classes="picker-results" ItemsSource="{Binding PickerResults}"
+                                     SelectedItem="{Binding PickerHighlight}" MaxHeight="260"
+                                     Background="Transparent" Tapped="OnResultTapped">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:CategoryFilter">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Text="{Binding Label}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Count}" FontSize="11" Foreground="#8E86A0"
+                                                       Margin="12,0,0,0" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+
+                            <Border Height="1" Background="#2E2840" Margin="0,2" />
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Text="↑↓ moverse · Enter elegir · Esc cerrar" FontSize="11" Foreground="#8E86A0"
+                                           VerticalAlignment="Center" Margin="4,0,0,0" />
+                                <Button Grid.Column="1" Classes="link" Padding="4,0" FontSize="11"
+                                        Content="{Binding CreateFromSearchText}" IsVisible="{Binding CanCreateFromSearch}"
+                                        Click="OnCreateClick" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </Flyout>
+            </Button.Flyout>
+        </Button>
+
+        <!-- Fila de chips con desplazamiento -->
+        <Button x:Name="LeftArrow" Grid.Column="1" Classes="cat-arrow" Margin="10,0,8,0"
+                ToolTip.Tip="Categorías anteriores" Click="OnScrollLeft">
+            <controls:StrokeIcon Data="M15,6 L9,12 L15,18" Width="12" Height="12" />
+        </Button>
+
+        <Grid Grid.Column="2" ClipToBounds="True">
+            <ScrollViewer x:Name="ChipScroll" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled"
+                          PointerWheelChanged="OnChipWheel">
+                <ItemsControl x:Name="ChipItems" ItemsSource="{Binding Chips}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:CategoryChip">
+                            <Button Classes="cat-chip" Classes.selected="{Binding IsSelected}" Command="{Binding SelectCommand}">
+                                <TextBlock><Run Text="{Binding Label}" /><Run Text="  " /><Run Text="{Binding Count}" Foreground="#8E86A0" /></TextBlock>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <!-- Difuminados: hay más chips de ese lado -->
+            <Border x:Name="LeftFade" Width="40" HorizontalAlignment="Left" IsHitTestVisible="False" IsVisible="False">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                        <GradientStop Offset="0" Color="#FF15121C" />
+                        <GradientStop Offset="1" Color="#0015121C" />
+                    </LinearGradientBrush>
+                </Border.Background>
+            </Border>
+            <Border x:Name="RightFade" Width="56" HorizontalAlignment="Right" IsHitTestVisible="False">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                        <GradientStop Offset="0" Color="#0015121C" />
+                        <GradientStop Offset="1" Color="#FF15121C" />
+                    </LinearGradientBrush>
+                </Border.Background>
+            </Border>
+        </Grid>
+
+        <Button x:Name="RightArrow" Grid.Column="3" Classes="cat-arrow" Margin="8,0,0,0"
+                ToolTip.Tip="Más categorías" Click="OnScrollRight">
+            <controls:StrokeIcon Data="M9,6 L15,12 L9,18" Width="12" Height="12" />
+        </Button>
+
+        <!-- Administrar categorías -->
+        <Button Grid.Column="4" Classes="cat-manage" Margin="10,0,0,0" ToolTip.Tip="Administrar categorías"
+                Command="{Binding ManageCategoriesCommand}">
+            <controls:StrokeIcon Width="15" Height="15"
+                                 Data="M4,6 H13 M19,6 H20 M4,12 H7 M13,12 H20 M4,18 H15 M21,18 H20 M16,4 A2,2 0 1 1 16,8 A2,2 0 1 1 16,4 Z M10,10 A2,2 0 1 1 10,14 A2,2 0 1 1 10,10 Z M18,16 A2,2 0 1 1 18,20 A2,2 0 1 1 18,16 Z" />
+        </Button>
+    </Grid>
+</UserControl>

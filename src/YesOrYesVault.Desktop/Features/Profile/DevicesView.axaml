@@ -1,0 +1,73 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:YesOrYesVault.Desktop.Features.Profile"
+             xmlns:controls="using:YesOrYesVault.Desktop.Shared.Controls"
+             x:Class="YesOrYesVault.Desktop.Features.Profile.DevicesView"
+             x:DataType="vm:DevicesViewModel">
+
+    <UserControl.Styles>
+        <!-- Línea arriba de cada fila, menos la primera -->
+        <Style Selector="Border.device-row">
+            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="0,1,0,0" />
+        </Style>
+        <Style Selector="ItemsControl.devices ContentPresenter:nth-child(1) Border.device-row">
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+        <Style Selector="Border.device-tag">
+            <Setter Property="Background" Value="#1E3B39" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="6,1" />
+            <Setter Property="Margin" Value="8,0,0,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel Spacing="14">
+        <StackPanel Spacing="4">
+            <TextBlock Classes="title" FontSize="20" Text="Dispositivos" />
+            <TextBlock Classes="subtitle" TextWrapping="Wrap"
+                       Text="Equipos que pueden abrir tu cuenta con huella. Si quitas uno, tendrá que volver a entrar con tu código de recuperación." />
+        </StackPanel>
+
+        <Border Classes="panel" Padding="0">
+            <!-- Con muchos equipos la lista se desplaza en lugar de crecer el diálogo -->
+            <ScrollViewer MaxHeight="360">
+                <ItemsControl Classes="devices" ItemsSource="{Binding Devices}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:DeviceRow">
+                            <Border Classes="device-row">
+                                <Grid ColumnDefinitions="Auto,*,Auto" Margin="16,12">
+                                    <controls:StrokeIcon Data="{x:Static controls:Icons.Devices}" Width="18" Height="18"
+                                                         VerticalAlignment="Center" TextElement.Foreground="#C9A0E8" />
+
+                                    <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" Spacing="2">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                                       VerticalAlignment="Center" />
+                                            <Border Classes="device-tag" IsVisible="{Binding IsCurrent}">
+                                                <TextBlock Text="Este equipo" FontSize="11" Foreground="#7FD8CF" />
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBlock Classes="hint" Text="{Binding RegisteredText}" />
+                                    </StackPanel>
+
+                                    <Button Grid.Column="2" Classes="danger" Margin="12,0,0,0" VerticalAlignment="Center"
+                                            Content="{Binding RemoveText}" IsVisible="{Binding !IsCurrent}"
+                                            Command="{Binding RemoveCommand}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Border>
+
+        <TextBlock Classes="hint" TextWrapping="Wrap" IsVisible="{Binding !HasOtherDevices}"
+                   Text="Solo este equipo tiene acceso. Para usar la cuenta en otro, se entra ahí con tu contraseña y el código de recuperación." />
+
+        <controls:StatusPanel />
+
+        <Button Content="Cerrar" HorizontalAlignment="Right" Command="{Binding CloseCommand}" />
+    </StackPanel>
+</UserControl>
