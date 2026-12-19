@@ -8,7 +8,8 @@ namespace YesOrYesVault.Desktop.Features.Organizations.Settings;
 
 /// <summary>
 /// Ajustes de la organización (solo admins): renombrar y, solo para quien la creó, eliminarla
-/// con todo lo que contiene.
+/// con todo lo que contiene. A la derecha, un resumen (miembros, administradores, bóvedas e
+/// invitaciones vigentes).
 /// </summary>
 public partial class OrganizationSettingsViewModel : ViewModelBase
 {
@@ -20,7 +21,7 @@ public partial class OrganizationSettingsViewModel : ViewModelBase
 
     public OrganizationSettingsViewModel(
         OrganizationService organizations, VaultSession session, OrgSummary org,
-        Action<OrgSummary> onRenamed, Action<string> onDeleted)
+        Action<OrgSummary> onRenamed, Action<string> onDeleted, int vaultCount)
     {
         _organizations = organizations;
         _session = session;
@@ -32,7 +33,34 @@ public partial class OrganizationSettingsViewModel : ViewModelBase
         EditableName = org.Name;
         DeleteConfirmation = "";
         CanDelete = org.IsCreatedBy(session.Uid);
+        VaultCount = vaultCount.ToString();
+        MemberCount = AdminCount = InvitationCount = "…";
     }
+
+    /// <summary>Dos lecturas: miembros e invitaciones (las bóvedas ya vienen de la barra lateral).</summary>
+    public Task LoadAsync() => RunAsync(async () =>
+    {
+        var members = await _organizations.ListMembersAsync(_org.Id);
+        var active = members.Where(m => m.Activo).ToList();
+        MemberCount = active.Count.ToString();
+        AdminCount = active.Count(m => m.IsAdmin).ToString();
+
+        var invitations = await _organizations.ListInvitationsAsync(_org.Id);
+        InvitationCount = invitations.Count(i => i.IsUsable).ToString();
+    });
+
+    // ─── Resumen ─────────────────────────────────────────────────────────────
+
+    [ObservableProperty]
+    public partial string MemberCount { get; set; }
+
+    [ObservableProperty]
+    public partial string AdminCount { get; set; }
+
+    public string VaultCount { get; }
+
+    [ObservableProperty]
+    public partial string InvitationCount { get; set; }
 
     // ─── Nombre ──────────────────────────────────────────────────────────────
 

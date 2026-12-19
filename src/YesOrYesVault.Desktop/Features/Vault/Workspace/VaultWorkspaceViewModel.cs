@@ -182,7 +182,7 @@ public partial class VaultWorkspaceViewModel : ViewModelBase, ISessionPage
 
         ClosePage();
         SelectVault(null);
-        CurrentPage = new OrganizationSettingsViewModel(
+        var page = new OrganizationSettingsViewModel(
             _organizations, _session, org,
             onRenamed: renamed => ReplaceOrganization(renamed),
             onDeleted: name => _ = RunAsync(async () =>
@@ -191,7 +191,10 @@ public partial class VaultWorkspaceViewModel : ViewModelBase, ISessionPage
                 if (Organizations.Count == 0) ShowWelcome();
                 else await OpenPersonalCoreAsync();
                 InfoMessage = $"La organización “{name}” fue eliminada.";
-            }, busyMessage: "Actualizando…"));
+            }, busyMessage: "Actualizando…"),
+            vaultCount: SharedVaults.Count);
+        CurrentPage = page;
+        _ = page.LoadAsync();
     }
 
     [RelayCommand]

@@ -5,80 +5,104 @@
              x:Class="YesOrYesVault.Desktop.Features.Vault.Members.VaultMembersView"
              x:DataType="vm:VaultMembersViewModel">
 
+    <UserControl.Styles>
+        <!-- Título de cada sección (mismo estilo que el perfil) -->
+        <Style Selector="TextBlock.settings-section">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="LetterSpacing" Value="0.8" />
+            <Setter Property="Foreground" Value="#8E86A0" />
+            <Setter Property="Margin" Value="2,0,0,0" />
+        </Style>
+    </UserControl.Styles>
+
     <Grid RowDefinitions="Auto,*,Auto" Margin="24,20,24,24">
 
         <Button Classes="link" Content="← Volver a la bóveda" Command="{Binding BackCommand}"
                 HorizontalAlignment="Left" IsEnabled="{Binding !IsBusy}" />
 
         <ScrollViewer Grid.Row="1" Margin="0,8,0,0">
-            <StackPanel Spacing="16" MaxWidth="900" HorizontalAlignment="Left">
+            <StackPanel Spacing="16">
 
                 <TextBlock Classes="title">
                     <Run Text="Ajustes de " />
                     <Run Text="{Binding VaultName}" />
                 </TextBlock>
 
-                <!-- Nombre -->
-                <Border Classes="panel">
-                    <StackPanel Spacing="8">
-                        <TextBlock Classes="label" Text="Nombre de la bóveda" />
-                        <Grid ColumnDefinitions="*,Auto">
-                            <TextBox Text="{Binding EditableName}" MaxLength="80" IsEnabled="{Binding !IsBusy}" />
-                            <Button Grid.Column="1" Classes="accent" Content="Guardar" Margin="8,0,0,0"
-                                    Command="{Binding SaveNameCommand}" />
-                        </Grid>
-                        <TextBlock Classes="hint" Text="El nombre se guarda cifrado: solo lo ven los miembros de la bóveda." />
-                    </StackPanel>
-                </Border>
+                <!--
+                    Dos columnas: configuración y zona de peligro | miembros.
+                    En ventanas angostas, miembros pasa abajo (TwoColumnLayout en el code-behind).
+                -->
+                <Grid ColumnDefinitions="*,20,*" RowDefinitions="Auto,Auto">
 
-                <!-- Miembros -->
-                <StackPanel Spacing="4">
-                    <TextBlock FontWeight="SemiBold" FontSize="16" Text="Miembros" />
-                    <TextBlock Classes="subtitle"
-                               Text="Agregar a alguien le da acceso a todo el contenido. Quitar a alguien rota la clave: todo se vuelve a cifrar y esa persona ya no puede leer lo nuevo." />
-                </StackPanel>
-
-                <Border Classes="panel" Padding="8">
-                    <ItemsControl ItemsSource="{Binding Rows}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:MemberRow">
-                                <Grid ColumnDefinitions="*,Auto,Auto" Margin="8,8">
-                                    <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
-                                        <TextBlock Classes="hint" Text="{Binding Detail}" />
-                                    </StackPanel>
-                                    <TextBlock Grid.Column="1" Classes="info" Text="{Binding Status}"
-                                               VerticalAlignment="Center" Margin="12,0" />
-                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
-                                        <Button Classes="accent" Content="Agregar" Command="{Binding AddCommand}"
-                                                IsVisible="{Binding CanAdd}" />
-                                        <Button Classes="danger" Content="{Binding RemoveText}"
-                                                Command="{Binding RemoveCommand}" IsVisible="{Binding CanRemove}" />
-                                    </StackPanel>
+                    <!-- ─── Izquierda ───────────────────────────────────────── -->
+                    <StackPanel x:Name="LeftColumn" Spacing="10">
+                        <TextBlock Classes="settings-section" Text="CONFIGURACIÓN" />
+                        <Border Classes="panel">
+                            <StackPanel Spacing="8">
+                                <TextBlock Classes="label" Text="Nombre de la bóveda" />
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBox Text="{Binding EditableName}" MaxLength="80" IsEnabled="{Binding !IsBusy}" />
+                                    <Button Grid.Column="1" Classes="accent" Content="Guardar" Margin="8,0,0,0"
+                                            Command="{Binding SaveNameCommand}" />
                                 </Grid>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </Border>
+                                <TextBlock Classes="hint" TextWrapping="Wrap"
+                                           Text="El nombre se guarda cifrado: solo lo ven los miembros de la bóveda." />
+                            </StackPanel>
+                        </Border>
 
-                <!-- Zona de peligro: solo quien creó la bóveda (o la organización) -->
-                <Border IsVisible="{Binding CanDelete}" Background="{StaticResource CardBackgroundBrush}"
-                        BorderBrush="{StaticResource DangerBrush}" BorderThickness="1" CornerRadius="10" Padding="16">
-                    <StackPanel Spacing="8">
-                        <TextBlock FontWeight="SemiBold" Foreground="{StaticResource DangerBrush}" Text="Eliminar bóveda" />
-                        <TextBlock Classes="subtitle"
-                                   Text="Se borran todas sus credenciales y categorías, para todos los miembros. No se puede deshacer: al estar cifrado de extremo a extremo, no hay forma de recuperarlo." />
-                        <TextBlock Classes="label">
-                            <Run Text="Para confirmar, se escribe el nombre de la bóveda: " />
-                            <Run Text="{Binding VaultName}" FontWeight="SemiBold" />
-                        </TextBlock>
-                        <Grid ColumnDefinitions="*,Auto">
-                            <TextBox Text="{Binding DeleteConfirmation}" IsEnabled="{Binding !IsBusy}" />
-                            <Button Grid.Column="1" Classes="danger" Content="Eliminar definitivamente" Margin="8,0,0,0"
-                                    Command="{Binding DeleteCommand}" />
-                        </Grid>
+                        <!-- Zona de peligro: solo quien creó la bóveda (o la organización) -->
+                        <StackPanel Spacing="10" IsVisible="{Binding CanDelete}">
+                            <TextBlock Classes="settings-section" Text="ZONA DE PELIGRO" Margin="2,10,0,0" />
+                            <Border Background="{StaticResource CardBackgroundBrush}"
+                                    BorderBrush="{StaticResource DangerBrush}" BorderThickness="1" CornerRadius="10" Padding="16">
+                                <StackPanel Spacing="8">
+                                    <TextBlock FontWeight="SemiBold" Foreground="{StaticResource DangerBrush}" Text="Eliminar bóveda" />
+                                    <TextBlock Classes="subtitle" TextWrapping="Wrap"
+                                               Text="Se borran todas sus credenciales y categorías, para todos los miembros. No se puede deshacer: al estar cifrado de extremo a extremo, no hay forma de recuperarlo." />
+                                    <TextBlock Classes="label" TextWrapping="Wrap">
+                                        <Run Text="Para confirmar, se escribe el nombre de la bóveda: " />
+                                        <Run Text="{Binding VaultName}" FontWeight="SemiBold" />
+                                    </TextBlock>
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBox Text="{Binding DeleteConfirmation}" IsEnabled="{Binding !IsBusy}" />
+                                        <Button Grid.Column="1" Classes="danger" Content="Eliminar definitivamente" Margin="8,0,0,0"
+                                                Command="{Binding DeleteCommand}" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
                     </StackPanel>
-                </Border>
+
+                    <!-- ─── Derecha: miembros ───────────────────────────────── -->
+                    <StackPanel x:Name="RightColumn" Grid.Column="2" Spacing="10">
+                        <TextBlock Classes="settings-section" Text="MIEMBROS" />
+                        <Border Classes="panel" Padding="8">
+                            <ItemsControl ItemsSource="{Binding Rows}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:MemberRow">
+                                        <Grid ColumnDefinitions="*,Auto,Auto" Margin="8,8">
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Classes="hint" Text="{Binding Detail}" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="1" Classes="info" Text="{Binding Status}"
+                                                       VerticalAlignment="Center" Margin="12,0" />
+                                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
+                                                <Button Classes="accent" Content="Agregar" Command="{Binding AddCommand}"
+                                                        IsVisible="{Binding CanAdd}" />
+                                                <Button Classes="danger" Content="{Binding RemoveText}"
+                                                        Command="{Binding RemoveCommand}" IsVisible="{Binding CanRemove}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Border>
+                        <TextBlock Classes="hint" TextWrapping="Wrap" Margin="2,0,0,0"
+                                   Text="Agregar a alguien le da acceso a todo el contenido. Quitar a alguien rota la clave: todo se vuelve a cifrar y esa persona ya no puede leer lo nuevo." />
+                    </StackPanel>
+                </Grid>
             </StackPanel>
         </ScrollViewer>
 
