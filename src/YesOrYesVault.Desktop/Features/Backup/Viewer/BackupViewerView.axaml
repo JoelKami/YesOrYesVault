@@ -60,7 +60,6 @@
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderBrush" Value="#6E5A80" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="BorderDashArray" Value="3,2" />
         </Style>
         <Style Selector="Border.tag.match > TextBlock"><Setter Property="Foreground" Value="#C9A0E8" /></Style>
         <Style Selector="Border.tag.backup"><Setter Property="Background" Value="#3A1E26" /></Style>
@@ -113,7 +112,6 @@
         <Style Selector="Border.chip.changed > TextBlock"><Setter Property="Foreground" Value="#E8B65E" /></Style>
         <Style Selector="Border.chip.match">
             <Setter Property="BorderBrush" Value="#6E5A80" />
-            <Setter Property="BorderDashArray" Value="3,2" />
         </Style>
         <Style Selector="Border.chip.match > TextBlock"><Setter Property="Foreground" Value="#C9A0E8" /></Style>
         <Style Selector="Border.chip.backup > TextBlock"><Setter Property="Foreground" Value="#F0898D" /></Style>
@@ -125,7 +123,6 @@
         <Style Selector="ListBoxItem:selected Border.chip">
             <Setter Property="Background" Value="#241B2A" />
             <Setter Property="BorderBrush" Value="#D65A8B" />
-            <Setter Property="BorderDashArray" Value="{x:Null}" />
         </Style>
 
         <!-- Lista de credenciales: filas con línea arriba; la elegida con barra rosa a la izquierda -->
