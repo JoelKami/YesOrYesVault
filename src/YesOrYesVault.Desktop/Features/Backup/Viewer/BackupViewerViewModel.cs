@@ -462,6 +462,7 @@ public partial class BackupViewerViewModel : ViewModelBase, IDisposable
     [RelayCommand]
     private void ToggleHistory() => ShowHistory = !ShowHistory;
 
+    /// <summary>Copia rápida, sin aviso (como en la lista de la bóveda); se borra del portapapeles en 30 s.</summary>
     [RelayCommand]
     private Task CopyBackupPasswordAsync() =>
         SelectedRow?.Item.Backup is { } b ? _clipboard.CopySensitiveAsync(b.Password) : Task.CompletedTask;

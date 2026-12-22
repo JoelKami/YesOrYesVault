@@ -259,7 +259,7 @@ public partial class VaultWorkspaceViewModel : ViewModelBase, ISessionPage
     /// <summary>Diálogo de exportar; con <paramref name="orgId"/> ya viene elegida esa organización.</summary>
     private async Task ShowExportDialogAsync(string? orgId)
     {
-        var export = new ExportBackupViewModel(_backups, _files, _session, Organizations.ToList(), orgId, onClose: _dialogs.CloseCurrent);
+        var export = new ExportBackupViewModel(_backups, _files, _clipboard, _session, Organizations.ToList(), orgId, onClose: _dialogs.CloseCurrent);
         await _dialogs.ShowAsync(export, "Exportar credenciales", width: 580, canClose: () => export.CanClose);
     }
 

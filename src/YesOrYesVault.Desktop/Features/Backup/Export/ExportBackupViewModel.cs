@@ -27,16 +27,18 @@ public partial class ExportBackupViewModel : ViewModelBase
 
     private readonly BackupService _backups;
     private readonly FileDialogService _files;
+    private readonly ClipboardService _clipboard;
     private readonly VaultSession _session;
     private readonly Action _onClose;
 
     /// <param name="preselectedOrgId">Organización elegida al abrir (desde sus ajustes); null = la bóveda personal.</param>
     public ExportBackupViewModel(
-        BackupService backups, FileDialogService files, VaultSession session,
+        BackupService backups, FileDialogService files, ClipboardService clipboard, VaultSession session,
         IReadOnlyList<OrgSummary> organizations, string? preselectedOrgId, Action onClose)
     {
         _backups = backups;
         _files = files;
+        _clipboard = clipboard;
         _session = session;
         _onClose = onClose;
         Password = "";
@@ -103,6 +105,52 @@ public partial class ExportBackupViewModel : ViewModelBase
     [RelayCommand]
     private void TogglePasswordVisibility() => IsPasswordVisible = !IsPasswordVisible;
 
+    /// <summary>Largo de las contraseñas generadas para respaldos (unos 195 bits con el alfabeto del generador).</summary>
+    private const int GeneratedLength = 32;
+
+    /// <summary>
+    /// Genera una contraseña aleatoria que ya cumple el mínimo y la pone en los dos campos, visible,
+    /// para poder copiarla y guardarla. Si por azar saliera con una secuencia común, se vuelve a generar.
+    /// </summary>
+    [RelayCommand]
+    private void GeneratePassword()
+    {
+        string password = PasswordGenerator.Generate(GeneratedLength);
+        for (int i = 0; i < 10 && PasswordStrength.Evaluate(password).Score < BackupService.MinimumPasswordScore; i++)
+            password = PasswordGenerator.Generate(GeneratedLength);
+
+        Password = password;
+        ConfirmPassword = password;
+        IsPasswordVisible = true;
+        IsGenerated = true;
+    }
+
+    /// <summary>Tras generar se recuerda guardarla: sin ella el archivo solo abre con la cuenta.</summary>
+    [ObservableProperty]
+    public partial bool IsGenerated { get; set; }
+
+    [RelayCommand]
+    private async Task CopyPasswordAsync()
+    {
+        if (Password.Length == 0) return;
+        await _clipboard.CopySensitiveAsync(Password);
+        ErrorMessage = null;
+        InfoMessage = "Contraseña copiada. Se borrará del portapapeles en 30 s.";
+    }
+
+    partial void OnPasswordChanged(string value)
+    {
+        // Si se edita a mano después de generarla, el aviso de "generada" ya no aplica
+        if (IsGenerated && value != ConfirmPassword) IsGenerated = false;
+    }
+
+    /// <summary>"Repetir" tiene su propio ojo: se puede revisar una sin mostrar la otra.</summary>
+    [ObservableProperty]
+    public partial bool IsConfirmVisible { get; set; }
+
+    [RelayCommand]
+    private void ToggleConfirmVisibility() => IsConfirmVisible = !IsConfirmVisible;
+
     public PasswordStrengthResult Strength => PasswordStrength.Evaluate(Password);
 
     public bool HasStrength => Strength.Score > 0;
@@ -155,6 +203,7 @@ public partial class ExportBackupViewModel : ViewModelBase
         }
 
         Password = ConfirmPassword = "";
+        IsGenerated = false;
         string credentials = result.CredentialCount == 1 ? "1 credencial" : $"{result.CredentialCount} credenciales";
         string vaults = result.VaultCount == 1 ? "1 bóveda" : $"{result.VaultCount} bóvedas";
         DoneText = $"Se guardó “{fileName}” con {credentials} de {vaults}.";

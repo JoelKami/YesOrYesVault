@@ -87,10 +87,17 @@
         </Style>
     </UserControl.Styles>
 
-    <StackPanel Spacing="16">
+    <Panel>
 
         <!-- ─── Formulario ─────────────────────────────────────────────────── -->
-        <StackPanel Spacing="16" IsVisible="{Binding IsForm}">
+        <!--
+            Contenido con scroll (sin barra, con chevrones) · avisos y botones fijos abajo.
+            El diálogo tiene alto máximo, así que en pantallas chicas el formulario se desplaza.
+        -->
+        <Grid RowDefinitions="*,Auto,Auto" IsVisible="{Binding IsForm}">
+        <Grid>
+        <ScrollViewer x:Name="FormScroll" VerticalScrollBarVisibility="Hidden">
+        <StackPanel Spacing="16" Margin="0,0,0,4">
             <StackPanel Spacing="4">
                 <TextBlock Classes="title" FontSize="20" Text="Exportar credenciales" />
                 <TextBlock Classes="subtitle" TextWrapping="Wrap"
@@ -173,6 +180,15 @@
                                      Classes.invalid="{Binding IsTooWeak}"
                                      Text="{Binding Password}" IsEnabled="{Binding !IsBusy}">
                                 <TextBox.InnerRightContent>
+                                    <StackPanel Orientation="Horizontal">
+                                    <Button Classes="field-icon" ToolTip.Tip="Generar una contraseña aleatoria que cumple el mínimo"
+                                            Command="{Binding GeneratePasswordCommand}" IsEnabled="{Binding !IsBusy}">
+                                        <controls:StrokeIcon Data="{x:Static controls:Icons.Dice}" />
+                                    </Button>
+                                    <Button Classes="field-icon" ToolTip.Tip="Copiar (se borra del portapapeles en 30 s)"
+                                            Command="{Binding CopyPasswordCommand}">
+                                        <controls:StrokeIcon Data="{x:Static controls:Icons.Copy}" />
+                                    </Button>
                                     <Button Classes="field-icon" Margin="0,0,4,0" ToolTip.Tip="Mostrar u ocultar"
                                             Command="{Binding TogglePasswordVisibilityCommand}">
                                         <Panel>
@@ -180,6 +196,7 @@
                                             <controls:StrokeIcon Data="{x:Static controls:Icons.EyeOff}" IsVisible="{Binding IsPasswordVisible}" />
                                         </Panel>
                                     </Button>
+                                    </StackPanel>
                                 </TextBox.InnerRightContent>
                             </TextBox>
 
@@ -201,13 +218,30 @@
                                            Text="{Binding StrengthText}" Foreground="{Binding StrengthBrush}" />
                             </Grid>
                             <TextBlock Text="{Binding MinimumText}" FontSize="12" Foreground="#8E86A0" TextWrapping="Wrap" />
+                            <!-- Tras generarla: recordatorio de guardarla -->
+                            <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding IsGenerated}">
+                                <controls:StrokeIcon Data="{x:Static controls:Icons.Key}" Width="13" Height="13"
+                                                    VerticalAlignment="Top" Margin="0,2,6,0" TextElement.Foreground="#C9A0E8" />
+                                <TextBlock Grid.Column="1" FontSize="12" Foreground="#C9A0E8" TextWrapping="Wrap"
+                                        Text="Generada. Cópiala y guárdala en un lugar seguro, fuera de tu bóveda: si pierdes la cuenta, es lo único que abre el archivo." />
+                            </Grid>
                         </StackPanel>
 
                         <StackPanel Spacing="6">
                             <TextBlock Classes="field-label" Text="Repetir contraseña" />
                             <TextBox Classes="field" Classes.invalid="{Binding IsConfirmMismatch}" PasswordChar="•"
-                                     RevealPassword="{Binding IsPasswordVisible}"
-                                     Text="{Binding ConfirmPassword}" IsEnabled="{Binding !IsBusy}" />
+                                     RevealPassword="{Binding IsConfirmVisible}"
+                                     Text="{Binding ConfirmPassword}" IsEnabled="{Binding !IsBusy}">
+                                <TextBox.InnerRightContent>
+                                    <Button Classes="field-icon" Margin="0,0,4,0" ToolTip.Tip="Mostrar u ocultar"
+                                            Command="{Binding ToggleConfirmVisibilityCommand}">
+                                        <Panel>
+                                            <controls:StrokeIcon Data="{x:Static controls:Icons.Eye}" IsVisible="{Binding !IsConfirmVisible}" />
+                                            <controls:StrokeIcon Data="{x:Static controls:Icons.EyeOff}" IsVisible="{Binding IsConfirmVisible}" />
+                                        </Panel>
+                                    </Button>
+                                </TextBox.InnerRightContent>
+                            </TextBox>
                             <TextBlock Classes="field-error" Text="No coinciden." IsVisible="{Binding IsConfirmMismatch}" />
                         </StackPanel>
 
@@ -223,15 +257,20 @@
                     </StackPanel>
                 </StackPanel>
             </Border>
+        </StackPanel>
+        </ScrollViewer>
 
-            <controls:StatusPanel />
+        <controls:ScrollHints Target="{Binding #FormScroll}" ScrollStep="160" />
+        </Grid>
 
-            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+            <controls:StatusPanel Grid.Row="1" Margin="0,12,0,0" />
+
+            <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,14,0,0">
                 <Button Content="Cancelar" Command="{Binding CloseCommand}" IsEnabled="{Binding !IsBusy}" />
                 <Button Classes="accent" Content="Exportar…" IsDefault="True" Command="{Binding ExportCommand}"
                         IsEnabled="{Binding !IsBusy}" />
             </StackPanel>
-        </StackPanel>
+        </Grid>
 
         <!-- ─── Terminado ──────────────────────────────────────────────────── -->
         <StackPanel Spacing="16" IsVisible="{Binding IsDone}">
@@ -245,5 +284,5 @@
                        Text="Para revisarlo o restaurar algo: Perfil → Abrir un respaldo." />
             <Button Content="Cerrar" HorizontalAlignment="Right" Command="{Binding CloseCommand}" />
         </StackPanel>
-    </StackPanel>
+    </Panel>
 </UserControl>

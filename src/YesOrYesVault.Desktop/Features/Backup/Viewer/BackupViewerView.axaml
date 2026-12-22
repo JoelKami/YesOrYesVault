@@ -334,12 +334,20 @@
             </ListBox>
 
             <!-- Lista | detalle -->
-            <Grid Grid.Row="3" ColumnDefinitions="400,20,*">
+            <!-- La lista se angosta hasta 300 en ventanas chicas para dejarle espacio al detalle -->
+            <Grid Grid.Row="3">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*" MinWidth="300" MaxWidth="420" />
+                    <ColumnDefinition Width="20" />
+                    <ColumnDefinition Width="3*" MinWidth="380" />
+                </Grid.ColumnDefinitions>
 
                 <!-- ─── Lista ─────────────────────────────────────────────── -->
                 <Border Background="#1A1622" BorderBrush="#2E2840" BorderThickness="1" CornerRadius="12" ClipToBounds="True">
                     <Grid RowDefinitions="*,Auto">
-                        <ListBox Classes="compare" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}">
+                        <!-- Sin barra visible: chevrones con difuminado (el ScrollViewer interno se conecta en el code-behind) -->
+                        <ListBox x:Name="RowList" Classes="compare" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}"
+                                 ScrollViewer.VerticalScrollBarVisibility="Hidden">
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="vm:BackupItemRow">
                                     <!-- Barra de 3 px a la izquierda: rosa en la elegida -->
@@ -369,6 +377,8 @@
                             </ListBox.ItemTemplate>
                         </ListBox>
 
+                        <controls:ScrollHints x:Name="RowHints" FadeColor="#1A1622" ScrollStep="140" />
+
                         <TextBlock Classes="hint" Text="No hay credenciales en este filtro." Margin="16"
                                    VerticalAlignment="Top" IsVisible="{Binding HasNoRows}" />
 
@@ -386,8 +396,10 @@
                 </Border>
 
                 <!-- ─── Detalle ───────────────────────────────────────────── -->
-                <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
-                    <StackPanel Spacing="14" IsVisible="{Binding HasSelection}" Margin="0,0,4,0">
+                <!-- Sin barra visible: si hay más arriba o abajo aparece el chevrón con difuminado -->
+                <Grid Grid.Column="2">
+                <ScrollViewer x:Name="DetailScroll" VerticalScrollBarVisibility="Hidden">
+                    <StackPanel Spacing="14" IsVisible="{Binding HasSelection}" Margin="0,0,4,12">
                         <StackPanel Orientation="Horizontal" Spacing="10">
                             <TextBlock Classes="title" FontSize="20" Text="{Binding SelectedRow.Title}"
                                        TextTrimming="CharacterEllipsis" VerticalAlignment="Center" MaxWidth="420" />
@@ -402,8 +414,13 @@
                         <Border BorderBrush="#2E2840" BorderThickness="1" CornerRadius="10" ClipToBounds="True">
                             <StackPanel>
                                 <Border Background="#1E1A28" Padding="14,10">
-                                    <Grid ColumnDefinitions="24*,38*,38*">
-                                        <TextBlock Text="Campo" FontSize="12" FontWeight="SemiBold" Foreground="#8E86A0" />
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="24*" MinWidth="112" />  <!-- Campo -->
+                                            <ColumnDefinition Width="38*" MinWidth="120" />  <!-- Respaldo -->
+                                            <ColumnDefinition Width="38*" MinWidth="120" />  <!-- Ahora -->
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Campo" FontSize="12" FontWeight="SemiBold" Foreground="#8E86A0" Margin="0,0,12,0" />
                                         <TextBlock Grid.Column="1" Text="{Binding BackupColumnTitle}" FontSize="12" FontWeight="SemiBold"
                                                    Foreground="#8E86A0" Margin="0,0,12,0" />
                                         <TextBlock Grid.Column="2" Text="Ahora en la bóveda" FontSize="12" FontWeight="SemiBold"
@@ -414,8 +431,14 @@
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="vm:CompareRow">
                                             <Border Classes="cmp-row" Classes.changed="{Binding IsChanged}">
-                                                <Grid ColumnDefinitions="24*,38*,38*">
-                                                    <TextBlock Classes="cmp-key" Text="{Binding Label}" />
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="24*" MinWidth="112" />  <!-- Campo -->
+                                                        <ColumnDefinition Width="38*" MinWidth="120" />  <!-- Respaldo -->
+                                                        <ColumnDefinition Width="38*" MinWidth="120" />  <!-- Ahora -->
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Classes="cmp-key" Text="{Binding Label}" Margin="0,0,12,0"
+                                                               TextTrimming="CharacterEllipsis" />
                                                     <TextBlock Grid.Column="1" Classes="cmp-value" Text="{Binding BackupText}" Margin="0,0,12,0" />
                                                     <TextBlock Grid.Column="2" Classes="cmp-value" Text="{Binding CurrentText}" />
                                                 </Grid>
@@ -489,6 +512,9 @@
                         </Border>
                     </StackPanel>
                 </ScrollViewer>
+
+                <controls:ScrollHints Target="{Binding #DetailScroll}" ScrollStep="160" />
+                </Grid>
             </Grid>
         </Grid>
 
