@@ -44,9 +44,10 @@ En un respaldo personal, `alcance` es `{ "tipo": "personal" }`. El nombre de la 
 
 ## Contenido (descifrado)
 
+Respaldo **personal**: una sola bóveda, sin `organizacion`.
+
 ```json
 {
-  "organizacion": { "id": "aB3…", "nombre": "Equipo de Ciberseguridad" },
   "bovedas": [
     {
       "id": "personal",
@@ -67,8 +68,19 @@ En un respaldo personal, `alcance` es `{ "tipo": "personal" }`. El nombre de la 
 }
 ```
 
-`organizacion` solo aparece en los respaldos de organización. Los `id` son los mismos que los documentos de Firestore. Con ellos se compara contra la bóveda actual; si no coinciden, se busca por nombre y sitio web.
+Respaldo de **organización**: solo sus bóvedas compartidas (las que quien exporta puede abrir), nunca la personal.
 
+```json
+{
+  "organizacion": { "id": "aB3…", "nombre": "Equipo de Ciberseguridad" },
+  "bovedas": [
+    { "id": "f1c…", "nombre": "General", "categorias": [ … ], "credenciales": [ … ] },
+    { "id": "9d2…", "nombre": "Servidores", "categorias": [ … ], "credenciales": [ … ] }
+  ]
+}
+```
+
+En el contenido, `organizacion` solo existe en los respaldos de organización. Los `id` son los mismos que los documentos de Firestore. Con ellos se compara contra la bóveda actual; si no coinciden, se busca por nombre y sitio web.
 ## Restaurar
 
 Abrir un respaldo no importa nada por sí solo. Las credenciales que se eligen se crean como **nuevas**: llevan un id nuevo y conservan su historial. Las categorías se buscan por nombre en la bóveda destino y, si no existen, se crean.
