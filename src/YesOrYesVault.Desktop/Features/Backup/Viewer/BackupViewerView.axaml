@@ -1,0 +1,500 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:YesOrYesVault.Desktop.Features.Backup.Viewer"
+             xmlns:backup="using:YesOrYesVault.Core.Backup"
+             xmlns:controls="using:YesOrYesVault.Desktop.Shared.Controls"
+             x:Class="YesOrYesVault.Desktop.Features.Backup.Viewer.BackupViewerView"
+             x:DataType="vm:BackupViewerViewModel">
+
+    <!-- Selectores con la paleta (mismos colores que el de organización de la barra lateral) -->
+    <UserControl.Resources>
+        <SolidColorBrush x:Key="ComboBoxBackground" Color="#1E1A28" />
+        <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#262033" />
+        <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="#262033" />
+        <SolidColorBrush x:Key="ComboBoxBackgroundFocused" Color="#1E1A28" />
+        <SolidColorBrush x:Key="ComboBoxBackgroundUnfocused" Color="#1E1A28" />
+        <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#2E2840" />
+        <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#80D65A8B" />
+        <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="#D65A8B" />
+        <SolidColorBrush x:Key="ComboBoxBorderBrushFocused" Color="#D65A8B" />
+        <SolidColorBrush x:Key="ComboBoxBorderBrushUnfocused" Color="#2E2840" />
+        <SolidColorBrush x:Key="ComboBoxDropDownGlyphForeground" Color="#8E86A0" />
+        <SolidColorBrush x:Key="ComboBoxDropDownGlyphForegroundFocused" Color="#D65A8B" />
+        <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#1E1A28" />
+        <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#2E2840" />
+        <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver" Color="#262033" />
+        <SolidColorBrush x:Key="ComboBoxItemBackgroundPressed" Color="#2E2840" />
+        <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="#3A2F4F" />
+        <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="#45385E" />
+        <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPressed" Color="#45385E" />
+    </UserControl.Resources>
+
+    <UserControl.Styles>
+        <Style Selector="ComboBox">
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="12,8" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+
+        <Style Selector="TextBlock.viewer-section">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="LetterSpacing" Value="0.8" />
+            <Setter Property="Foreground" Value="#8E86A0" />
+        </Style>
+
+        <!-- Etiquetas pequeñas (estado, con qué se abrió, protecciones) -->
+        <Style Selector="Border.tag">
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="8,1" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Background" Value="#2A2533" />
+        </Style>
+        <Style Selector="Border.tag > TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="#A39BB5" />
+        </Style>
+        <Style Selector="Border.tag.changed"><Setter Property="Background" Value="#3A3020" /></Style>
+        <Style Selector="Border.tag.changed > TextBlock"><Setter Property="Foreground" Value="#E8B65E" /></Style>
+        <Style Selector="Border.tag.match">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="#6E5A80" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderDashArray" Value="3,2" />
+        </Style>
+        <Style Selector="Border.tag.match > TextBlock"><Setter Property="Foreground" Value="#C9A0E8" /></Style>
+        <Style Selector="Border.tag.backup"><Setter Property="Background" Value="#3A1E26" /></Style>
+        <Style Selector="Border.tag.backup > TextBlock"><Setter Property="Foreground" Value="#F0898D" /></Style>
+        <Style Selector="Border.tag.vault"><Setter Property="Background" Value="#1E3B39" /></Style>
+        <Style Selector="Border.tag.vault > TextBlock"><Setter Property="Foreground" Value="#7FD8CF" /></Style>
+
+        <!-- Chips de filtro: cada uno con el color de su estado; el elegido con borde rosa -->
+        <Style Selector="ListBox.filters">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+        <Style Selector="ListBox.filters ListBoxItem">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0,0,8,8" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="ListBox.filters ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.filters ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.filters ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.filters ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.filters ListBoxItem:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.filters ListBoxItem:selected:focus /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Border.chip">
+            <Setter Property="MinHeight" Value="34" />
+            <Setter Property="Padding" Value="14,0" />
+            <Setter Property="CornerRadius" Value="17" />
+            <Setter Property="Background" Value="#1E1A28" />
+            <Setter Property="BorderBrush" Value="#2E2840" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+        <Style Selector="Border.chip > TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="#EDE9F5" />
+        </Style>
+        <Style Selector="Border.chip.changed > TextBlock"><Setter Property="Foreground" Value="#E8B65E" /></Style>
+        <Style Selector="Border.chip.match">
+            <Setter Property="BorderBrush" Value="#6E5A80" />
+            <Setter Property="BorderDashArray" Value="3,2" />
+        </Style>
+        <Style Selector="Border.chip.match > TextBlock"><Setter Property="Foreground" Value="#C9A0E8" /></Style>
+        <Style Selector="Border.chip.backup > TextBlock"><Setter Property="Foreground" Value="#F0898D" /></Style>
+        <Style Selector="Border.chip.vault > TextBlock"><Setter Property="Foreground" Value="#7FD8CF" /></Style>
+        <Style Selector="Border.chip.same > TextBlock"><Setter Property="Foreground" Value="#A39BB5" /></Style>
+        <Style Selector="ListBoxItem:pointerover Border.chip">
+            <Setter Property="Background" Value="#262033" />
+        </Style>
+        <Style Selector="ListBoxItem:selected Border.chip">
+            <Setter Property="Background" Value="#241B2A" />
+            <Setter Property="BorderBrush" Value="#D65A8B" />
+            <Setter Property="BorderDashArray" Value="{x:Null}" />
+        </Style>
+
+        <!-- Lista de credenciales: filas con línea arriba; la elegida con barra rosa a la izquierda -->
+        <Style Selector="ListBox.compare">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+        <Style Selector="ListBox.compare ListBoxItem">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.compare ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.compare ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.compare ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.compare ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.compare ListBoxItem:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.compare ListBoxItem:selected:focus /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Border.compare-row">
+            <Setter Property="Padding" Value="11,12,14,12" />
+            <Setter Property="BorderBrush" Value="#2E2840" />
+            <Setter Property="BorderThickness" Value="0,1,0,0" />
+        </Style>
+        <Style Selector="ListBox.compare ListBoxItem:nth-child(1) Border.compare-row">
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+        <Style Selector="ListBox.compare ListBoxItem Grid.row-grid">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.compare ListBoxItem:pointerover Grid.row-grid">
+            <Setter Property="Background" Value="#211C2B" />
+        </Style>
+        <Style Selector="ListBox.compare ListBoxItem:selected Grid.row-grid">
+            <Setter Property="Background" Value="#241B2A" />
+        </Style>
+        <!-- Barra rosa de 3 px a la izquierda de la elegida -->
+        <Style Selector="Border.row-bar">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.compare ListBoxItem:selected Border.row-bar">
+            <Setter Property="Background" Value="#D65A8B" />
+        </Style>
+
+        <!-- Tabla respaldo vs. ahora -->
+        <Style Selector="Border.cmp-row">
+            <Setter Property="BorderBrush" Value="#2E2840" />
+            <Setter Property="BorderThickness" Value="0,1,0,0" />
+            <Setter Property="Padding" Value="14,10" />
+        </Style>
+        <Style Selector="Border.cmp-row.changed">
+            <Setter Property="Background" Value="#241F18" />
+        </Style>
+        <Style Selector="Border.cmp-row TextBlock.cmp-key">
+            <Setter Property="Foreground" Value="#A39BB5" />
+            <Setter Property="FontWeight" Value="Medium" />
+        </Style>
+        <Style Selector="Border.cmp-row.changed TextBlock.cmp-key">
+            <Setter Property="Foreground" Value="#E8B65E" />
+        </Style>
+        <Style Selector="Border.cmp-row TextBlock.cmp-value">
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="#EDE9F5" />
+        </Style>
+
+        <!-- Botones grises del detalle -->
+        <Style Selector="Button.soft">
+            <Setter Property="MinHeight" Value="38" />
+            <Setter Property="Padding" Value="14,0" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Background" Value="#2A2533" />
+            <Setter Property="BorderBrush" Value="#4A4160" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.soft:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#332D40" />
+            <Setter Property="BorderBrush" Value="#5A5270" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid RowDefinitions="Auto,*,Auto" Margin="28,22,28,16">
+
+        <!-- ─── Encabezado ─────────────────────────────────────────────────── -->
+        <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,16">
+            <StackPanel Spacing="4">
+                <TextBlock Text="Respaldo · solo lectura" FontSize="12" Foreground="#8E86A0" />
+                <TextBlock Classes="title" FontSize="22" Text="{Binding FileName}" TextTrimming="CharacterEllipsis" />
+                <WrapPanel>
+                    <TextBlock Text="{Binding MetaText}" Foreground="#A39BB5" VerticalAlignment="Center" Margin="0,0,8,4" />
+                    <Border Classes="tag vault" Margin="0,0,8,4"
+                            IsVisible="{Binding OpenedWithText, Converter={x:Static ObjectConverters.IsNotNull}}">
+                        <TextBlock Text="{Binding OpenedWithText}" />
+                    </Border>
+                    <Border Classes="tag" Margin="0,0,8,4">
+                        <TextBlock Text="{Binding ProtectionText}" />
+                    </Border>
+                </WrapPanel>
+            </StackPanel>
+            <Button Grid.Column="1" Classes="soft" Content="Cerrar respaldo" VerticalAlignment="Top" MinHeight="42"
+                    Margin="16,0,0,0" Command="{Binding CloseCommand}" />
+        </Grid>
+
+        <!-- ─── Caso: pide contraseña ──────────────────────────────────────── -->
+        <Border Grid.Row="1" Classes="panel" IsVisible="{Binding IsAskingPassword}" MaxWidth="520"
+                VerticalAlignment="Top" HorizontalAlignment="Center" Padding="20" Margin="0,20,0,0">
+            <StackPanel Spacing="14">
+                <TextBlock Classes="title" FontSize="18" Text="Este respaldo pide su contraseña" />
+                <Border Background="#2A2418" BorderBrush="#8A6B2E" BorderThickness="1" CornerRadius="10" Padding="14,10">
+                    <Grid ColumnDefinitions="Auto,*">
+                        <controls:StrokeIcon Data="{x:Static controls:Icons.AlertCircle}" Width="18" Height="18"
+                                             VerticalAlignment="Top" Margin="0,1,10,0" TextElement.Foreground="#E8B65E" />
+                        <TextBlock Grid.Column="1" TextWrapping="Wrap" FontSize="13" LineHeight="19" Foreground="#F3DFB4"
+                                   Text="{Binding AccountUnavailableText}" />
+                    </Grid>
+                </Border>
+                <StackPanel Spacing="6">
+                    <TextBlock Classes="field-label" Text="Contraseña del respaldo" />
+                    <TextBox Classes="field" PasswordChar="•" Text="{Binding UnlockPassword}" IsEnabled="{Binding !IsBusy}">
+                        <TextBox.KeyBindings>
+                            <KeyBinding Gesture="Enter" Command="{Binding UnlockCommand}" />
+                        </TextBox.KeyBindings>
+                    </TextBox>
+                </StackPanel>
+                <Button Classes="accent" Content="Abrir" HorizontalAlignment="Right" Command="{Binding UnlockCommand}"
+                        IsEnabled="{Binding !IsBusy}" />
+            </StackPanel>
+        </Border>
+
+        <!-- ─── Caso: no se puede abrir ────────────────────────────────────── -->
+        <Border Grid.Row="1" Classes="panel" IsVisible="{Binding IsUnavailable}" MaxWidth="520"
+                VerticalAlignment="Top" HorizontalAlignment="Center" Padding="20" Margin="0,20,0,0">
+            <StackPanel Spacing="10">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <controls:StrokeIcon Data="{x:Static controls:Icons.AlertCircle}" Width="20" Height="20"
+                                         VerticalAlignment="Center" TextElement.Foreground="{StaticResource DangerBrush}" />
+                    <TextBlock Classes="title" FontSize="18" Text="No se puede abrir con esta cuenta" VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBlock Classes="subtitle" TextWrapping="Wrap"
+                           Text="El respaldo no tiene un sobre para esta cuenta y se exportó sin contraseña. Solo lo pueden abrir las cuentas con las que se creó." />
+            </StackPanel>
+        </Border>
+
+        <!-- ─── Abierto: comparación ───────────────────────────────────────── -->
+        <Grid Grid.Row="1" RowDefinitions="Auto,Auto,Auto,*" IsVisible="{Binding IsOpened}">
+
+            <!-- Qué bóveda del respaldo y con cuál se compara -->
+            <WrapPanel Margin="0,0,0,10">
+                <StackPanel Spacing="4" Margin="0,0,16,6" IsVisible="{Binding HasSeveralBackupVaults}">
+                    <TextBlock Classes="viewer-section" Text="BÓVEDA DEL RESPALDO" />
+                    <ComboBox ItemsSource="{Binding BackupVaults}" SelectedItem="{Binding SelectedBackupVault}"
+                              MinWidth="240" IsEnabled="{Binding !IsBusy}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="backup:BackupVault">
+                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+                <StackPanel Spacing="4" Margin="0,0,16,6" IsVisible="{Binding HasTargets}">
+                    <TextBlock Classes="viewer-section" Text="COMPARAR Y RESTAURAR EN" />
+                    <ComboBox ItemsSource="{Binding Targets}" SelectedItem="{Binding SelectedTarget}"
+                              MinWidth="260" IsEnabled="{Binding !IsBusy}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:RestoreTarget">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Classes="hint" Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+            </WrapPanel>
+
+            <TextBlock Grid.Row="1" Classes="hint" TextWrapping="Wrap" Margin="0,0,0,10" Text="{Binding TargetNotice}"
+                       IsVisible="{Binding TargetNotice, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+            <!-- Filtros -->
+            <ListBox Grid.Row="2" Classes="filters" ItemsSource="{Binding Filters}" SelectedItem="{Binding SelectedFilter}"
+                     Margin="0,0,0,8">
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:BackupFilter">
+                        <Border Classes="chip"
+                                Classes.changed="{Binding IsChanged}" Classes.match="{Binding IsPossibleMatch}"
+                                Classes.backup="{Binding IsOnlyInBackup}" Classes.vault="{Binding IsOnlyInVault}"
+                                Classes.same="{Binding IsSame}">
+                            <TextBlock Text="{Binding Text}" />
+                        </Border>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <!-- Lista | detalle -->
+            <Grid Grid.Row="3" ColumnDefinitions="400,20,*">
+
+                <!-- ─── Lista ─────────────────────────────────────────────── -->
+                <Border Background="#1A1622" BorderBrush="#2E2840" BorderThickness="1" CornerRadius="12" ClipToBounds="True">
+                    <Grid RowDefinitions="*,Auto">
+                        <ListBox Classes="compare" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:BackupItemRow">
+                                    <!-- Barra de 3 px a la izquierda: rosa en la elegida -->
+                                    <Grid Classes="row-grid" ColumnDefinitions="3,*">
+                                        <Border Classes="row-bar" />
+                                        <Border Grid.Column="1" Classes="compare-row">
+                                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                                <!-- Solo las que se pueden restaurar llevan casilla -->
+                                                <Panel Width="30">
+                                                    <CheckBox IsChecked="{Binding IsChecked}" IsVisible="{Binding CanRestore}"
+                                                              VerticalAlignment="Center" MinWidth="0" Padding="0" />
+                                                </Panel>
+                                                <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding Subtitle}" FontSize="12" Foreground="#A39BB5"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                                <Border Grid.Column="2" Classes="tag" Margin="10,0,0,0"
+                                                        Classes.changed="{Binding IsChanged}" Classes.match="{Binding IsPossibleMatch}"
+                                                        Classes.backup="{Binding IsOnlyInBackup}" Classes.vault="{Binding IsOnlyInVault}">
+                                                    <TextBlock Text="{Binding StateLabel}" />
+                                                </Border>
+                                            </Grid>
+                                        </Border>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+
+                        <TextBlock Classes="hint" Text="No hay credenciales en este filtro." Margin="16"
+                                   VerticalAlignment="Top" IsVisible="{Binding HasNoRows}" />
+
+                        <!-- Pie: cuántas van marcadas y el botón -->
+                        <Border Grid.Row="1" Background="#1E1A28" BorderBrush="#2E2840" BorderThickness="0,1,0,0" Padding="14,10">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Text="{Binding SelectionText}" Foreground="#A39BB5" VerticalAlignment="Center"
+                                           TextWrapping="Wrap" Margin="0,0,10,0" />
+                                <Button Grid.Column="1" Classes="accent" MinHeight="38" Content="{Binding RestoreText}"
+                                        Command="{Binding RestoreCommand}"
+                                        ToolTip.Tip="Se crean como credenciales nuevas, con su historial. Nunca se escribe encima de otra." />
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <!-- ─── Detalle ───────────────────────────────────────────── -->
+                <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="14" IsVisible="{Binding HasSelection}" Margin="0,0,4,0">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <TextBlock Classes="title" FontSize="20" Text="{Binding SelectedRow.Title}"
+                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center" MaxWidth="420" />
+                            <Border Classes="tag"
+                                    Classes.changed="{Binding SelectedRow.IsChanged}" Classes.match="{Binding SelectedRow.IsPossibleMatch}"
+                                    Classes.backup="{Binding SelectedRow.IsOnlyInBackup}" Classes.vault="{Binding SelectedRow.IsOnlyInVault}">
+                                <TextBlock Text="{Binding SelectedRow.StateLabel}" />
+                            </Border>
+                        </StackPanel>
+
+                        <!-- Tabla: campo · respaldo · ahora -->
+                        <Border BorderBrush="#2E2840" BorderThickness="1" CornerRadius="10" ClipToBounds="True">
+                            <StackPanel>
+                                <Border Background="#1E1A28" Padding="14,10">
+                                    <Grid ColumnDefinitions="24*,38*,38*">
+                                        <TextBlock Text="Campo" FontSize="12" FontWeight="SemiBold" Foreground="#8E86A0" />
+                                        <TextBlock Grid.Column="1" Text="{Binding BackupColumnTitle}" FontSize="12" FontWeight="SemiBold"
+                                                   Foreground="#8E86A0" Margin="0,0,12,0" />
+                                        <TextBlock Grid.Column="2" Text="Ahora en la bóveda" FontSize="12" FontWeight="SemiBold"
+                                                   Foreground="#8E86A0" />
+                                    </Grid>
+                                </Border>
+                                <ItemsControl ItemsSource="{Binding DetailRows}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:CompareRow">
+                                            <Border Classes="cmp-row" Classes.changed="{Binding IsChanged}">
+                                                <Grid ColumnDefinitions="24*,38*,38*">
+                                                    <TextBlock Classes="cmp-key" Text="{Binding Label}" />
+                                                    <TextBlock Grid.Column="1" Classes="cmp-value" Text="{Binding BackupText}" Margin="0,0,12,0" />
+                                                    <TextBlock Grid.Column="2" Classes="cmp-value" Text="{Binding CurrentText}" />
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Contraseña vieja que sigue en el historial actual -->
+                        <Border Background="#2A2418" BorderBrush="#8A6B2E" BorderThickness="1" CornerRadius="10" Padding="14,12"
+                                IsVisible="{Binding HasHistoryNotice}">
+                            <Grid ColumnDefinitions="Auto,*">
+                                <controls:StrokeIcon Data="M12,3 A9,9 0 1 1 12,21 A9,9 0 1 1 12,3 Z M12,7 V12 L15,14"
+                                                     Width="18" Height="18" VerticalAlignment="Top" Margin="0,1,10,0"
+                                                     TextElement.Foreground="#E8B65E" />
+                                <TextBlock Grid.Column="1" TextWrapping="Wrap" Foreground="#F3DFB4" Text="{Binding HistoryNotice}" />
+                            </Grid>
+                        </Border>
+
+                        <WrapPanel>
+                            <Button Classes="soft" Content="{Binding PasswordToggleText}" Margin="0,0,8,8"
+                                    Command="{Binding ToggleShowPasswordsCommand}" />
+                            <Button Classes="soft" Content="Copiar la del respaldo" Margin="0,0,8,8" IsVisible="{Binding HasBackupCopy}"
+                                    Command="{Binding CopyBackupPasswordCommand}" />
+                        </WrapPanel>
+
+                        <!-- Historial que trae el respaldo (las versiones anteriores al exportar) -->
+                        <Border Background="#1A1622" BorderBrush="#2E2840" BorderThickness="1" CornerRadius="10" Padding="14,12"
+                                IsVisible="{Binding HasBackupHistory}">
+                            <StackPanel Spacing="10">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                        <TextBlock Classes="viewer-section" Text="HISTORIAL EN EL RESPALDO" VerticalAlignment="Center" />
+                                        <TextBlock Classes="hint" Text="{Binding HistoryCountText}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Classes="link" Content="{Binding HistoryToggleText}" Padding="0"
+                                            Command="{Binding ToggleHistoryCommand}" />
+                                </Grid>
+
+                                <ItemsControl ItemsSource="{Binding BackupHistory}" IsVisible="{Binding IsHistoryVisible}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:HistoryRow">
+                                            <Border Background="#15121C" BorderBrush="#2E2840" BorderThickness="1"
+                                                    CornerRadius="10" Padding="12,10" Margin="0,0,0,8">
+                                                <StackPanel Spacing="2">
+                                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                                        <TextBlock Text="{Binding Date}" FontWeight="SemiBold" FontSize="13" />
+                                                        <TextBlock Text="{Binding ChangedText}" FontSize="12" Foreground="#F7D3E2"
+                                                                   VerticalAlignment="Center" />
+                                                    </StackPanel>
+                                                    <TextBlock Classes="hint" Text="{Binding Detail}" TextTrimming="CharacterEllipsis" />
+                                                    <!-- Contraseña de esa versión: solo si era distinta -->
+                                                    <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,6,0,0"
+                                                                IsVisible="{Binding PasswordChanged}">
+                                                        <TextBlock Text="{Binding PasswordText}" FontSize="13" VerticalAlignment="Center"
+                                                                   FontFamily="Consolas, Cascadia Mono, monospace"
+                                                                   MaxWidth="300" TextTrimming="CharacterEllipsis" />
+                                                        <Button Classes="field-icon" Width="28" Height="28" ToolTip.Tip="Copiar esta contraseña"
+                                                                Command="{Binding CopyPasswordCommand}">
+                                                            <controls:StrokeIcon Data="{x:Static controls:Icons.Copy}" Width="14" Height="14" />
+                                                        </Button>
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </Grid>
+
+        <controls:StatusPanel Grid.Row="2" Margin="0,12,0,0" />
+    </Grid>
+</UserControl>

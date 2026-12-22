@@ -283,6 +283,9 @@ Generated_Code/
 # because we have git ;-)
 _UpgradeReport_Files/
 Backup*/
+# Las carpetas Backup del código (función de respaldos) sí van al repo
+!src/**/Backup/
+
 UpgradeLog*.XML
 UpgradeLog*.htm
 ServiceFabricBackup/
