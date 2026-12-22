@@ -12,6 +12,8 @@ namespace YesOrYesVault.Desktop.Features.Profile;
 /// Perfil del usuario: nombre (editable), correo, seguridad y organizaciones.
 /// Cambiar la contraseña maestra, ver los dispositivos y generar un código de recuperación nuevo
 /// se abren en diálogos.
+/// Respaldos: exportar la bóveda personal (diálogo) y abrir un respaldo (visor), ambos los
+/// resuelve el espacio de trabajo vía <c>onExport</c> y <c>onOpenBackup</c>.
 /// Cerrar sesión se queda solo en la barra lateral.
 /// </summary>
 public partial class ProfileViewModel : ViewModelBase
@@ -24,10 +26,12 @@ public partial class ProfileViewModel : ViewModelBase
     private readonly VaultSession _session;
     private readonly IReadOnlyList<OrgSummary> _organizations;
     private readonly Action _onNameChanged;
+    private readonly Func<Task> _onExport;
+    private readonly Func<Task> _onOpenBackup;
 
     public ProfileViewModel(
         ProfileService profiles, AccountService account, DialogService dialogs, VaultSession session, IReadOnlyList<OrgSummary> organizations,
-        Action onNameChanged)
+        Action onNameChanged, Func<Task> onExport, Func<Task> onOpenBackup)
     {
         _profiles = profiles;
         _account = account;
@@ -35,6 +39,8 @@ public partial class ProfileViewModel : ViewModelBase
         _session = session;
         _organizations = organizations;
         _onNameChanged = onNameChanged;
+        _onExport = onExport;
+        _onOpenBackup = onOpenBackup;
 
         Name = session.NombreCompleto;
         EditableName = Name;
@@ -185,6 +191,15 @@ public partial class ProfileViewModel : ViewModelBase
         _ = devices.LoadAsync();
         await _dialogs.ShowAsync(devices, "Dispositivos", width: 560);
     }
+
+    // ─── Respaldos ───────────────────────────────────────────────────────────
+
+    [RelayCommand]
+    private Task ExportBackupAsync() => _onExport();
+
+    /// <summary>Si el archivo no es un respaldo válido, el error se muestra en esta pantalla.</summary>
+    [RelayCommand]
+    private Task OpenBackupAsync() => RunAsync(_onOpenBackup);
 
     public IReadOnlyList<ProfileOrgRow> Organizations { get; }
 

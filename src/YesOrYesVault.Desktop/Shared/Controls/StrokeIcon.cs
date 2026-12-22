@@ -130,4 +130,13 @@ public static class Icons
     public static readonly Geometry Devices = Geometry.Parse(
         "M3,5 H15 A1,1 0 0 1 16,6 V14 A1,1 0 0 1 15,15 H3 A1,1 0 0 1 2,14 V6 A1,1 0 0 1 3,5 Z " +
         "M6,19 H12 M9,15 V19 M18,9 H21 A1,1 0 0 1 22,10 V19 A1,1 0 0 1 21,20 H18 A1,1 0 0 1 17,19 V10 A1,1 0 0 1 18,9 Z");
+
+    /// <summary>Flecha hacia abajo sobre una bandeja: exportar / descargar.</summary>
+    public static readonly Geometry Download = Geometry.Parse(
+        "M12,3 V15 M7,10 L12,15 L17,10 M4,17 V19 A2,2 0 0 0 6,21 H18 A2,2 0 0 0 20,19 V17");
+
+    /// <summary>Carpeta abierta: abrir un archivo.</summary>
+    public static readonly Geometry FolderOpen = Geometry.Parse(
+        "M3,19 V6 A2,2 0 0 1 5,4 H9 L11,6 H17 A2,2 0 0 1 19,8 V10 " +
+        "M3,19 L6,11 A1.5,1.5 0 0 1 7.4,10 H20.5 A1,1 0 0 1 21.4,11.3 L19,19 Z");
 }
