@@ -9,7 +9,7 @@ namespace YesOrYesVault.Desktop.Features.Organizations.Settings;
 /// <summary>
 /// Ajustes de la organización (solo admins): renombrar y, solo para quien la creó, eliminarla
 /// con todo lo que contiene. A la derecha, un resumen (miembros, administradores, bóvedas e
-/// invitaciones vigentes).
+/// invitaciones vigentes). Desde aquí también se exportan sus bóvedas (diálogo de exportar).
 /// </summary>
 public partial class OrganizationSettingsViewModel : ViewModelBase
 {
@@ -17,17 +17,19 @@ public partial class OrganizationSettingsViewModel : ViewModelBase
     private readonly VaultSession _session;
     private readonly Action<OrgSummary> _onRenamed;
     private readonly Action<string> _onDeleted;
+    private readonly Func<Task> _onExport;
     private OrgSummary _org;
 
     public OrganizationSettingsViewModel(
         OrganizationService organizations, VaultSession session, OrgSummary org,
-        Action<OrgSummary> onRenamed, Action<string> onDeleted, int vaultCount)
+        Action<OrgSummary> onRenamed, Action<string> onDeleted, Func<Task> onExport, int vaultCount)
     {
         _organizations = organizations;
         _session = session;
         _org = org;
         _onRenamed = onRenamed;
         _onDeleted = onDeleted;
+        _onExport = onExport;
 
         OrgName = org.Name;
         EditableName = org.Name;
@@ -84,6 +86,11 @@ public partial class OrganizationSettingsViewModel : ViewModelBase
         _onRenamed(_org);
         InfoMessage = "Nombre actualizado.";
     }, busyMessage: "Guardando el nombre…");
+
+    // ─── Respaldo ────────────────────────────────────────────────────────────
+
+    [RelayCommand]
+    private Task ExportBackupAsync() => _onExport();
 
     // ─── Eliminar ────────────────────────────────────────────────────────────
 

@@ -181,6 +181,44 @@
                         </Border>
                         <TextBlock Classes="hint" Margin="2,0,0,0" TextWrapping="Wrap" IsVisible="{Binding !HasOrganizations}"
                                    Text="Aún no perteneces a ninguna organización. Puedes crear una o unirte con un código desde la barra lateral." />
+
+                        <!-- Respaldos: exportar la bóveda personal a un .yoyv y abrir uno para comparar/restaurar -->
+                        <TextBlock Classes="profile-section" Text="RESPALDOS" />
+                        <Border Classes="panel" Padding="0">
+                            <StackPanel>
+                                <Grid Margin="16,10" MinHeight="36">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="110" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="Action" />
+                                    </Grid.ColumnDefinitions>
+                                    <controls:StrokeIcon Classes="profile-icon" Data="{x:Static controls:Icons.Download}" />
+                                    <TextBlock Grid.Column="1" Classes="profile-key" Text="Exportar" />
+                                    <TextBlock Grid.Column="2" Classes="profile-value-muted" Text="Mi bóveda a un archivo .yoyv" />
+                                    <Button Grid.Column="3" Classes="profile-action" Content="Exportar…"
+                                            Command="{Binding ExportBackupCommand}" />
+                                </Grid>
+
+                                <Border Classes="profile-divider" />
+
+                                <Grid Margin="16,10" MinHeight="36">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="110" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="Action" />
+                                    </Grid.ColumnDefinitions>
+                                    <controls:StrokeIcon Classes="profile-icon" Data="{x:Static controls:Icons.FolderOpen}" />
+                                    <TextBlock Grid.Column="1" Classes="profile-key" Text="Abrir" />
+                                    <TextBlock Grid.Column="2" Classes="profile-value-muted" Text="Comparar y restaurar" />
+                                    <Button Grid.Column="3" Classes="profile-action" Content="Abrir…"
+                                            Command="{Binding OpenBackupCommand}" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Classes="hint" Margin="2,0,0,0" TextWrapping="Wrap"
+                                   Text="Abrir un respaldo nunca importa nada por sí solo: se compara con tu bóveda y tú eliges qué restaurar." />
                     </StackPanel>
 
                     <!-- ─── Columna derecha: seguridad ─────────────────────── -->

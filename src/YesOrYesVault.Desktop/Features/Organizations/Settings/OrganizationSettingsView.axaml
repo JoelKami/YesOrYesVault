@@ -63,6 +63,22 @@
                             </StackPanel>
                         </Border>
 
+                        <!-- Respaldo de las bóvedas compartidas (diálogo de exportar con esta organización elegida) -->
+                        <TextBlock Classes="settings-section" Text="RESPALDO" Margin="2,10,0,0" />
+                        <Border Classes="panel">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <controls:StrokeIcon Data="{x:Static controls:Icons.Download}" Width="18" Height="18"
+                                                     VerticalAlignment="Center" TextElement.Foreground="#C9A0E8" />
+                                <StackPanel Grid.Column="1" Margin="12,0,12,0" Spacing="2" VerticalAlignment="Center">
+                                    <TextBlock FontWeight="SemiBold" Text="Exportar bóvedas de la organización" />
+                                    <TextBlock Classes="hint" TextWrapping="Wrap"
+                                               Text="Un archivo .yoyv con las bóvedas compartidas a las que tienes acceso. Lo pueden abrir los administradores actuales." />
+                                </StackPanel>
+                                <Button Grid.Column="2" Content="Exportar…" VerticalAlignment="Center"
+                                        Command="{Binding ExportBackupCommand}" />
+                            </Grid>
+                        </Border>
+
                         <!-- Zona de peligro: solo quien creó la organización -->
                         <TextBlock Classes="settings-section" Text="ZONA DE PELIGRO" Margin="2,10,0,0" />
                         <Border IsVisible="{Binding CanDelete}" Background="{StaticResource CardBackgroundBrush}"

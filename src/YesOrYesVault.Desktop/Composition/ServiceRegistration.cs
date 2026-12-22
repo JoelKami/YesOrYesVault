@@ -4,6 +4,7 @@ using YesOrYesVault.Desktop.Navigation;
 using YesOrYesVault.Desktop.Shared.Services;
 using YesOrYesVault.Desktop.Shell;
 using YesOrYesVault.Infrastructure.Account;
+using YesOrYesVault.Infrastructure.Backup;
 using YesOrYesVault.Infrastructure.Firebase;
 using YesOrYesVault.Infrastructure.Firestore;
 using YesOrYesVault.Infrastructure.Hardware;
@@ -26,8 +27,10 @@ public static class ServiceRegistration
         services.AddSingleton<ProfileService>();
         services.AddSingleton<VaultService>();
         services.AddSingleton<OrganizationService>();
+        services.AddSingleton<BackupService>();
         services.AddSingleton<ClipboardService>();
         services.AddSingleton<DialogService>();
+        services.AddSingleton<FileDialogService>();
 
         // Shell y navegación
         services.AddSingleton<ShellViewModel>();

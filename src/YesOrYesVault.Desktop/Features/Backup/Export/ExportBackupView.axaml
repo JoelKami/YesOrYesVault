@@ -1,0 +1,288 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:YesOrYesVault.Desktop.Features.Backup.Export"
+             xmlns:controls="using:YesOrYesVault.Desktop.Shared.Controls"
+             xmlns:media="using:Avalonia.Media"
+             xmlns:orgs="using:YesOrYesVault.Infrastructure.Organizations"
+             x:Class="YesOrYesVault.Desktop.Features.Backup.Export.ExportBackupView"
+             x:DataType="vm:ExportBackupViewModel">
+
+    <!-- Selectores con la paleta (mismos colores que el de organización de la barra lateral) -->
+    <UserControl.Resources>
+        <SolidColorBrush x:Key="ComboBoxBackground" Color="#1E1A28" />
+        <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#262033" />
+        <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="#262033" />
+        <SolidColorBrush x:Key="ComboBoxBackgroundFocused" Color="#1E1A28" />
+        <SolidColorBrush x:Key="ComboBoxBackgroundUnfocused" Color="#1E1A28" />
+        <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#2E2840" />
+        <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#80D65A8B" />
+        <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="#D65A8B" />
+        <SolidColorBrush x:Key="ComboBoxBorderBrushFocused" Color="#D65A8B" />
+        <SolidColorBrush x:Key="ComboBoxBorderBrushUnfocused" Color="#2E2840" />
+        <SolidColorBrush x:Key="ComboBoxDropDownGlyphForeground" Color="#8E86A0" />
+        <SolidColorBrush x:Key="ComboBoxDropDownGlyphForegroundFocused" Color="#D65A8B" />
+        <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#1E1A28" />
+        <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#2E2840" />
+        <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver" Color="#262033" />
+        <SolidColorBrush x:Key="ComboBoxItemBackgroundPressed" Color="#2E2840" />
+        <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="#3A2F4F" />
+        <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="#45385E" />
+        <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPressed" Color="#45385E" />
+    </UserControl.Resources>
+
+    <UserControl.Styles>
+        <!-- Tarjeta de cada opción: gris sin elegir; rosa con fondo teñido al elegirla -->
+        <Style Selector="RadioButton.scope">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Padding" Value="14,10" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+            <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
+                            Padding="{TemplateBinding Padding}">
+                        <Grid ColumnDefinitions="Auto,*">
+                            <!-- Círculo del radio -->
+                            <Border x:Name="Ring" Width="18" Height="18" CornerRadius="9" BorderThickness="2"
+                                    BorderBrush="#5A5270" VerticalAlignment="Center">
+                                <Border x:Name="Dot" Width="8" Height="8" CornerRadius="4" Background="#D65A8B"
+                                        IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <ContentPresenter Grid.Column="1" Margin="12,0,0,0" Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}" />
+                        </Grid>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="RadioButton.scope:pointerover">
+            <Setter Property="BorderBrush" Value="#5A5270" />
+        </Style>
+        <Style Selector="RadioButton.scope:checked">
+            <Setter Property="Background" Value="#26D65A8B" />
+            <Setter Property="BorderBrush" Value="#D65A8B" />
+        </Style>
+        <Style Selector="RadioButton.scope:checked /template/ Border#Ring">
+            <Setter Property="BorderBrush" Value="#D65A8B" />
+        </Style>
+        <Style Selector="RadioButton.scope:checked /template/ Border#Dot">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="RadioButton.scope:disabled">
+            <Setter Property="Opacity" Value="0.5" />
+        </Style>
+        <!-- Etiqueta gris "Solo admins" -->
+        <Style Selector="Border.admin-badge">
+            <Setter Property="Background" Value="#2E2840" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="6,1" />
+            <Setter Property="Margin" Value="8,0,0,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+
+        <!-- ─── Formulario ─────────────────────────────────────────────────── -->
+        <!--
+            Contenido con scroll (sin barra, con chevrones) · avisos y botones fijos abajo.
+            El diálogo tiene alto máximo, así que en pantallas chicas el formulario se desplaza.
+        -->
+        <Grid RowDefinitions="*,Auto,Auto" IsVisible="{Binding IsForm}">
+        <Grid>
+        <ScrollViewer x:Name="FormScroll" VerticalScrollBarVisibility="Hidden">
+        <StackPanel Spacing="16" Margin="0,0,0,4">
+            <StackPanel Spacing="4">
+                <TextBlock Classes="title" FontSize="20" Text="Exportar credenciales" />
+                <TextBlock Classes="subtitle" TextWrapping="Wrap"
+                           Text="Se guarda un archivo .yoyv cifrado, con el historial de cada credencial. Al abrirlo nada se importa solo: se compara con tu bóveda y tú eliges qué restaurar." />
+            </StackPanel>
+
+            <!-- Qué exportar: dos tarjetas fijas; la de organización trae su desplegable (solo donde se es admin) -->
+            <StackPanel Spacing="6">
+                <TextBlock Classes="field-label" Text="Qué exportar" />
+
+                <RadioButton Classes="scope" GroupName="ExportScope" IsChecked="{Binding IsPersonalScope}"
+                             IsEnabled="{Binding !IsBusy}">
+                    <StackPanel Spacing="2">
+                        <StackPanel Orientation="Horizontal">
+                            <controls:StrokeIcon Width="14" Height="14" Margin="0,0,8,0" VerticalAlignment="Center"
+                                                 TextElement.Foreground="#C9A0E8" Data="{x:Static controls:Icons.User}" />
+                            <TextBlock Text="Mi bóveda" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <TextBlock Classes="hint" Text="Tus credenciales personales" />
+                    </StackPanel>
+                </RadioButton>
+
+                <RadioButton Classes="scope" GroupName="ExportScope" IsChecked="{Binding IsOrganizationScope}"
+                             IsEnabled="{Binding HasAdminOrganizations}">
+                    <StackPanel Spacing="6">
+                        <StackPanel Orientation="Horizontal">
+                            <controls:StrokeIcon Width="14" Height="14" Margin="0,0,8,0" VerticalAlignment="Center"
+                                                 TextElement.Foreground="#C9A0E8" Data="{x:Static controls:Icons.Building}" />
+                            <TextBlock Text="Una organización" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <Border Classes="admin-badge">
+                                <TextBlock Text="Solo admins" FontSize="11" Foreground="#A9A1BC" />
+                            </Border>
+                        </StackPanel>
+                        <!-- Elegir en el desplegable también marca esta tarjeta (ver code-behind) -->
+                        <ComboBox x:Name="OrgPicker" ItemsSource="{Binding AdminOrganizations}"
+                                  SelectedItem="{Binding SelectedOrganization}"
+                                  HorizontalAlignment="Stretch" MaxDropDownHeight="260"
+                                  CornerRadius="10" Padding="12,8" BorderThickness="1"
+                                  IsVisible="{Binding HasAdminOrganizations}" IsEnabled="{Binding !IsBusy}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="orgs:OrgSummary">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Classes="hint" Text="{Binding RoleLabel}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <TextBlock Classes="hint" Text="{Binding OrganizationDetail}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </RadioButton>
+            </StackPanel>
+
+            <!-- Protecciones: la de cuenta siempre; la contraseña es opcional -->
+            <Border Classes="panel" Padding="14,12">
+                <StackPanel Spacing="10">
+                    <Grid ColumnDefinitions="Auto,*">
+                        <controls:StrokeIcon Data="{x:Static controls:Icons.CheckCircle}" Width="18" Height="18"
+                                             VerticalAlignment="Top" Margin="0,1,10,0" TextElement.Foreground="#4FB3AC" />
+                        <StackPanel Grid.Column="1" Spacing="2">
+                            <TextBlock FontWeight="SemiBold" Text="Protección por cuenta · siempre" />
+                            <TextBlock Classes="hint" TextWrapping="Wrap" Text="{Binding ScopeHint}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Border Height="1" Background="{StaticResource CardBorderBrush}" />
+
+                    <CheckBox IsChecked="{Binding UsePassword}" IsEnabled="{Binding !IsBusy}">
+                        <StackPanel Spacing="2">
+                            <TextBlock FontWeight="SemiBold" Text="Agregar contraseña · opcional" />
+                            <TextBlock Classes="hint" TextWrapping="Wrap"
+                                       Text="Para abrirlo sin tu cuenta (otra cuenta, o si la base de datos se pierde)." />
+                        </StackPanel>
+                    </CheckBox>
+
+                    <StackPanel Spacing="12" IsVisible="{Binding UsePassword}">
+                        <StackPanel Spacing="6">
+                            <TextBlock Classes="field-label" Text="Contraseña del respaldo" />
+                            <TextBox Classes="field" PasswordChar="•" RevealPassword="{Binding IsPasswordVisible}"
+                                     Classes.invalid="{Binding IsTooWeak}"
+                                     Text="{Binding Password}" IsEnabled="{Binding !IsBusy}">
+                                <TextBox.InnerRightContent>
+                                    <StackPanel Orientation="Horizontal">
+                                    <Button Classes="field-icon" ToolTip.Tip="Generar una contraseña aleatoria que cumple el mínimo"
+                                            Command="{Binding GeneratePasswordCommand}" IsEnabled="{Binding !IsBusy}">
+                                        <controls:StrokeIcon Data="{x:Static controls:Icons.Dice}" />
+                                    </Button>
+                                    <Button Classes="field-icon" ToolTip.Tip="Copiar (se borra del portapapeles en 30 s)"
+                                            Command="{Binding CopyPasswordCommand}">
+                                        <controls:StrokeIcon Data="{x:Static controls:Icons.Copy}" />
+                                    </Button>
+                                    <Button Classes="field-icon" Margin="0,0,4,0" ToolTip.Tip="Mostrar u ocultar"
+                                            Command="{Binding TogglePasswordVisibilityCommand}">
+                                        <Panel>
+                                            <controls:StrokeIcon Data="{x:Static controls:Icons.Eye}" IsVisible="{Binding !IsPasswordVisible}" />
+                                            <controls:StrokeIcon Data="{x:Static controls:Icons.EyeOff}" IsVisible="{Binding IsPasswordVisible}" />
+                                        </Panel>
+                                    </Button>
+                                    </StackPanel>
+                                </TextBox.InnerRightContent>
+                            </TextBox>
+
+                            <!-- Medidor de fuerza (mismos 6 niveles que el registro) -->
+                            <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0" IsVisible="{Binding HasStrength}">
+                                <ItemsControl ItemsSource="{Binding StrengthSegments}" VerticalAlignment="Center">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <UniformGrid Columns="6" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="media:IBrush">
+                                            <Border Height="4" CornerRadius="2" Margin="0,0,4,0" Background="{Binding}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Grid.Column="1" Margin="8,0,0,0" FontSize="12" FontWeight="SemiBold"
+                                           Text="{Binding StrengthText}" Foreground="{Binding StrengthBrush}" />
+                            </Grid>
+                            <TextBlock Text="{Binding MinimumText}" FontSize="12" Foreground="#8E86A0" TextWrapping="Wrap" />
+                            <!-- Tras generarla: recordatorio de guardarla -->
+                            <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding IsGenerated}">
+                                <controls:StrokeIcon Data="{x:Static controls:Icons.Key}" Width="13" Height="13"
+                                                    VerticalAlignment="Top" Margin="0,2,6,0" TextElement.Foreground="#C9A0E8" />
+                                <TextBlock Grid.Column="1" FontSize="12" Foreground="#C9A0E8" TextWrapping="Wrap"
+                                        Text="Generada. Cópiala y guárdala en un lugar seguro, fuera de tu bóveda: si pierdes la cuenta, es lo único que abre el archivo." />
+                            </Grid>
+                        </StackPanel>
+
+                        <StackPanel Spacing="6">
+                            <TextBlock Classes="field-label" Text="Repetir contraseña" />
+                            <TextBox Classes="field" Classes.invalid="{Binding IsConfirmMismatch}" PasswordChar="•"
+                                     RevealPassword="{Binding IsConfirmVisible}"
+                                     Text="{Binding ConfirmPassword}" IsEnabled="{Binding !IsBusy}">
+                                <TextBox.InnerRightContent>
+                                    <Button Classes="field-icon" Margin="0,0,4,0" ToolTip.Tip="Mostrar u ocultar"
+                                            Command="{Binding ToggleConfirmVisibilityCommand}">
+                                        <Panel>
+                                            <controls:StrokeIcon Data="{x:Static controls:Icons.Eye}" IsVisible="{Binding !IsConfirmVisible}" />
+                                            <controls:StrokeIcon Data="{x:Static controls:Icons.EyeOff}" IsVisible="{Binding IsConfirmVisible}" />
+                                        </Panel>
+                                    </Button>
+                                </TextBox.InnerRightContent>
+                            </TextBox>
+                            <TextBlock Classes="field-error" Text="No coinciden." IsVisible="{Binding IsConfirmMismatch}" />
+                        </StackPanel>
+
+                        <!-- Advertencia: ataque sin conexión y sin recuperación -->
+                        <Border Background="#33E0B25E" BorderBrush="#66E8B65E" BorderThickness="1" CornerRadius="10" Padding="14,10">
+                            <Grid ColumnDefinitions="Auto,*">
+                                <controls:StrokeIcon Data="{x:Static controls:Icons.AlertCircle}" Width="18" Height="18"
+                                                     VerticalAlignment="Top" Margin="0,1,10,0" TextElement.Foreground="#E8B65E" />
+                                <TextBlock Grid.Column="1" TextWrapping="Wrap" FontSize="13" LineHeight="19" Foreground="#F3DFB4"
+                                           Text="Quien tenga el archivo puede intentar adivinarla sin límite de intentos, por eso se pide tan larga. Si la olvidas no hay forma de recuperarla: solo quedaría la protección por cuenta." />
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+        </ScrollViewer>
+
+        <controls:ScrollHints Target="{Binding #FormScroll}" ScrollStep="160" />
+        </Grid>
+
+            <controls:StatusPanel Grid.Row="1" Margin="0,12,0,0" />
+
+            <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,14,0,0">
+                <Button Content="Cancelar" Command="{Binding CloseCommand}" IsEnabled="{Binding !IsBusy}" />
+                <Button Classes="accent" Content="Exportar…" IsDefault="True" Command="{Binding ExportCommand}"
+                        IsEnabled="{Binding !IsBusy}" />
+            </StackPanel>
+        </Grid>
+
+        <!-- ─── Terminado ──────────────────────────────────────────────────── -->
+        <StackPanel Spacing="16" IsVisible="{Binding IsDone}">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+                <controls:StrokeIcon Data="{x:Static controls:Icons.CheckCircle}" Width="22" Height="22"
+                                     VerticalAlignment="Center" TextElement.Foreground="#4FB3AC" />
+                <TextBlock Classes="title" FontSize="20" Text="Respaldo guardado" VerticalAlignment="Center" />
+            </StackPanel>
+            <TextBlock Classes="subtitle" TextWrapping="Wrap" Text="{Binding DoneText}" />
+            <TextBlock Classes="hint" TextWrapping="Wrap"
+                       Text="Para revisarlo o restaurar algo: Perfil → Abrir un respaldo." />
+            <Button Content="Cerrar" HorizontalAlignment="Right" Command="{Binding CloseCommand}" />
+        </StackPanel>
+    </Panel>
+</UserControl>

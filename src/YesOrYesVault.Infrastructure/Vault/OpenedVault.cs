@@ -163,6 +163,28 @@ public sealed class OpenedVault : IDisposable
     }
 
     /// <summary>
+    /// Crea una credencial nueva desde un respaldo, tal cual: con su historial y sin pasar por
+    /// <see cref="CredentialHistory.Apply"/> (que lo descartaría por ser nueva). Siempre con un id
+    /// nuevo: nunca se escribe encima de otra.
+    /// </summary>
+    public async Task<VaultCredential> RestoreCredentialAsync(
+        string? categoryId, CredentialData data, CancellationToken ct = default)
+    {
+        string id = NewId();
+        var now = DateTimeOffset.UtcNow;
+        var payload = VaultItemCipher.Encrypt(data, _key, VaultAad.Credential(_scope, id));
+
+        await _db.CreateAsync($"{CredentialsPath}/{id}", new Dictionary<string, object?>
+        {
+            ["categoria_id"] = categoryId,
+            ["datos"] = EncryptedPayloadMapper.ToMap(payload),
+            ["fecha_actualizacion"] = now
+        }, ct);
+
+        return new VaultCredential(id, categoryId, data, now);
+    }
+
+    /// <summary>
     /// Borra el historial de una credencial (p. ej. si una contraseña vieja se filtró). Solo se
     /// reescribe el blob cifrado: la fecha de última modificación no cambia.
     /// </summary>
