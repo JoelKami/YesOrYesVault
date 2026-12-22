@@ -34,7 +34,7 @@ public sealed class DialogService
         {
             Title = title,
             Width = width,
-            MaxHeight = 820,
+            MaxHeight = MaxDialogHeight(),
             SizeToContent = SizeToContent.Height,
             CanResize = false,
             ShowInTaskbar = false,
@@ -73,4 +73,17 @@ public sealed class DialogService
     }
 
     public void CloseCurrent() => _current?.Close();
+
+    /// <summary>
+    /// 820 como máximo, pero sin pasar del alto útil de la pantalla de la ventana principal
+    /// (menos un margen): en laptops chicas el diálogo no se sale y su contenido se desplaza.
+    /// </summary>
+    private double MaxDialogHeight()
+    {
+        const double max = 820;
+        if (_owner?.Screens.ScreenFromWindow(_owner) is not { } screen) return max;
+
+        double available = screen.WorkingArea.Height / screen.Scaling - 48;
+        return Math.Clamp(available, 360, max);
+    }
 }

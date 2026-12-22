@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using YesOrYesVault.Core.Backup;
 using YesOrYesVault.Infrastructure.Account;
 using YesOrYesVault.Infrastructure.Firebase;
 using YesOrYesVault.Infrastructure.Firestore;
@@ -60,7 +61,7 @@ public abstract partial class ViewModelBase : ObservableObject
 
     private static string ToUserMessage(Exception e) => e switch
     {
-        AccountException or FirebaseAuthException or FirestoreException or HardwareKeyException => e.Message,
+        AccountException or FirebaseAuthException or FirestoreException or HardwareKeyException or BackupException => e.Message,
         HttpRequestException => "No hay conexión con el servidor. Revisa tu internet.",
         TaskCanceledException => "El servidor tardó demasiado en responder. Inténtalo de nuevo.",
         CryptographicException => "Error criptográfico al abrir los datos.",

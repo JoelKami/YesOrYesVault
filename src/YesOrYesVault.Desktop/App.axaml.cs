@@ -30,6 +30,7 @@ public partial class App : Application
 
             clipboard.Attach(window);
             Services.GetRequiredService<DialogService>().Attach(window);
+            Services.GetRequiredService<FileDialogService>().Attach(window);
 
             // Cerrar la ventana equivale a cerrar sesión: se borran las llaves de la memoria y,
             // si quedó una contraseña copiada pendiente de borrar, se borra del portapapeles.

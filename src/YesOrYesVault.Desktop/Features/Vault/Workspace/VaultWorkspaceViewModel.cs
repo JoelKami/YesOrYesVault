@@ -1,6 +1,8 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using YesOrYesVault.Desktop.Features.Backup.Export;
+using YesOrYesVault.Desktop.Features.Backup.Viewer;
 using YesOrYesVault.Desktop.Features.Organizations.Create;
 using YesOrYesVault.Desktop.Features.Organizations.Invitations;
 using YesOrYesVault.Desktop.Features.Organizations.Join;
@@ -15,6 +17,7 @@ using YesOrYesVault.Desktop.Navigation;
 using YesOrYesVault.Desktop.Shared;
 using YesOrYesVault.Desktop.Shared.Services;
 using YesOrYesVault.Infrastructure.Account;
+using YesOrYesVault.Infrastructure.Backup;
 using YesOrYesVault.Infrastructure.Organizations;
 using YesOrYesVault.Infrastructure.Vault;
 
@@ -32,8 +35,10 @@ public partial class VaultWorkspaceViewModel : ViewModelBase, ISessionPage
     private readonly VaultService _vaults;
     private readonly OrganizationService _organizations;
     private readonly ProfileService _profiles;
+    private readonly BackupService _backups;
     private readonly ClipboardService _clipboard;
     private readonly DialogService _dialogs;
+    private readonly FileDialogService _files;
     private readonly LocalPreferencesStore _preferences;
     private readonly INavigator _nav;
     private readonly VaultSession _session;
@@ -42,15 +47,18 @@ public partial class VaultWorkspaceViewModel : ViewModelBase, ISessionPage
 
     public VaultWorkspaceViewModel(
         AccountService account, VaultService vaults, OrganizationService organizations, ProfileService profiles,
-        ClipboardService clipboard, DialogService dialogs, LocalPreferencesStore preferences,
+        BackupService backups, ClipboardService clipboard, DialogService dialogs, FileDialogService files,
+        LocalPreferencesStore preferences,
         INavigator nav, VaultSession session)
     {
         _account = account;
         _vaults = vaults;
         _organizations = organizations;
         _profiles = profiles;
+        _backups = backups;
         _clipboard = clipboard;
         _dialogs = dialogs;
+        _files = files;
         _preferences = preferences;
         _nav = nav;
         _session = session;
@@ -193,6 +201,7 @@ public partial class VaultWorkspaceViewModel : ViewModelBase, ISessionPage
                 else await OpenDefaultSharedOrPersonalAsync();
                 InfoMessage = $"La organización “{name}” fue eliminada.";
             }, busyMessage: "Actualizando…"),
+            onExport: () => ShowExportDialogAsync(org.Id),
             vaultCount: SharedVaults.Count);
         CurrentPage = page;
         _ = page.LoadAsync();
@@ -238,7 +247,40 @@ public partial class VaultWorkspaceViewModel : ViewModelBase, ISessionPage
         SelectVault(null);
         var page = new ProfileViewModel(
             _profiles, _account, _dialogs, _session, Organizations.ToList(),
-            onNameChanged: () => OnPropertyChanged(nameof(Greeting)));
+            onNameChanged: () => OnPropertyChanged(nameof(Greeting)),
+            onExport: () => ShowExportDialogAsync(null),
+            onOpenBackup: OpenBackupAsync);
+        CurrentPage = page;
+        _ = page.LoadAsync();
+    }
+
+    // ─── Respaldos ───────────────────────────────────────────────────────────
+
+    /// <summary>Diálogo de exportar; con <paramref name="orgId"/> ya viene elegida esa organización.</summary>
+    private async Task ShowExportDialogAsync(string? orgId)
+    {
+        var export = new ExportBackupViewModel(_backups, _files, _clipboard, _session, Organizations.ToList(), orgId, onClose: _dialogs.CloseCurrent);
+        await _dialogs.ShowAsync(export, "Exportar credenciales", width: 580, canClose: () => export.CanClose);
+    }
+
+    /// <summary>
+    /// Elige un archivo, lee su encabezado (si no es un respaldo válido, lanza el error a quien llama)
+    /// y abre el visor. Las bóvedas compartidas con las que se compara son las de la organización
+    /// seleccionada en la barra lateral. Al cerrar el visor se vuelve al perfil.
+    /// </summary>
+    private async Task OpenBackupAsync()
+    {
+        var file = await _files.PickBackupAsync();
+        if (file is null) return;
+
+        var package = _backups.Read(file.Content);
+
+        ClosePage();
+        SelectVault(null);
+        var page = new BackupViewerViewModel(
+            _backups, _vaults, _clipboard, _session, package, file.Name,
+            SelectedOrganization, SharedVaults.ToList(),
+            onClose: ShowProfile);
         CurrentPage = page;
         _ = page.LoadAsync();
     }

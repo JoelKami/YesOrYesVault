@@ -7,6 +7,7 @@ using YesOrYesVault.Desktop.Features.Vault.Workspace;
 using YesOrYesVault.Desktop.Shared.Services;
 using YesOrYesVault.Desktop.Shell;
 using YesOrYesVault.Infrastructure.Account;
+using YesOrYesVault.Infrastructure.Backup;
 using YesOrYesVault.Infrastructure.Organizations;
 using YesOrYesVault.Infrastructure.Vault;
 
@@ -26,11 +27,13 @@ public sealed class Navigator : INavigator
     private readonly DialogService _dialogs;
     private readonly LocalPreferencesStore _preferences;
     private readonly ProfileService _profiles;
+    private readonly BackupService _backups;
+    private readonly FileDialogService _files;
 
     public Navigator(
         ShellViewModel shell, AccountService account, VaultService vaults, OrganizationService organizations,
         ClipboardService clipboard, DialogService dialogs, LocalPreferencesStore preferences,
-        ProfileService profiles)
+        ProfileService profiles, BackupService backups, FileDialogService files)
     {
         _shell = shell;
         _account = account;
@@ -40,6 +43,8 @@ public sealed class Navigator : INavigator
         _dialogs = dialogs;
         _preferences = preferences;
         _profiles = profiles;
+        _backups = backups;
+        _files = files;
     }
 
     public void GoToLogin(string? info = null) =>
@@ -63,7 +68,7 @@ public sealed class Navigator : INavigator
 
     public void GoToHome(VaultSession session) =>
         _shell.CurrentPage = new VaultWorkspaceViewModel(
-            _account, _vaults, _organizations, _profiles, _clipboard, _dialogs, _preferences, this, session);
+            _account, _vaults, _organizations, _profiles, _backups, _clipboard, _dialogs, _files, _preferences, this, session);
 
     public void GoToLoginResult(LoginResult result, string email)
     {
